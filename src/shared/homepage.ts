@@ -29,6 +29,7 @@ export interface IUserHomepageSettings {
 	categoryOrder: string[];
 	serviceOrder: Record<string, string[]>;
 	defaultServiceCategories: Record<string, string>;
+	hiddenCategoryIds: string[];
 	hiddenDefaultServiceIds: string[];
 	customCategories: ICustomCategory[];
 	customServices: Record<string, ICustomService[]>;
@@ -73,6 +74,7 @@ export function createDefaultHomepageSettings(baseCategories = getBaseCategories
 			categories.map(category => [category.id, category.services.map(service => service.id)])
 		),
 		defaultServiceCategories: {},
+		hiddenCategoryIds: [],
 		hiddenDefaultServiceIds: [],
 		customCategories: [],
 		customServices: {},
@@ -105,6 +107,10 @@ export function normalizeHomepageSettings(
 		strict
 	);
 	const categoryOrder = parseIdArray(value.categoryOrder, "categoryOrder", categoryIds, strict);
+	const hiddenCategoryIds =
+		typeof value.hiddenCategoryIds === "undefined"
+			? []
+			: parseIdArray(value.hiddenCategoryIds, "hiddenCategoryIds", categoryIds, strict);
 	const hiddenDefaultServiceIds = parseIdArray(
 		value.hiddenDefaultServiceIds,
 		"hiddenDefaultServiceIds",
@@ -131,6 +137,7 @@ export function normalizeHomepageSettings(
 		categoryOrder,
 		serviceOrder,
 		defaultServiceCategories,
+		hiddenCategoryIds,
 		hiddenDefaultServiceIds,
 		customCategories,
 		customServices,
@@ -142,13 +149,19 @@ export function buildHomepage(
 	baseCategories = getBaseCategories()
 ): IHomepageCategory[] {
 	const defaults = getIdentifiedBaseCategories(baseCategories);
+	const hiddenCategoryIds = new Set(settings.hiddenCategoryIds);
 	const hiddenIds = new Set(settings.hiddenDefaultServiceIds);
-	const categories = defaults.map(category => ({ ...category, services: [] as IHomepageService[] }));
+	const categories = defaults.map(category => ({
+		...category,
+		hiddenByUser: hiddenCategoryIds.has(category.id),
+		services: [] as IHomepageService[],
+	}));
 	for (const category of settings.customCategories) {
 		categories.push({
 			id: category.id,
 			isDefault: false,
 			category: category.category,
+			hiddenByUser: hiddenCategoryIds.has(category.id),
 			services: [],
 		});
 	}

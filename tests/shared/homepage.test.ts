@@ -68,6 +68,46 @@ describe("Personal homepage settings", () => {
 		expect(homepage[2].services[0].name).toBe("New default");
 	});
 
+	test("hides whole categories without removing their links", () => {
+		const settings = createDefaultHomepageSettings(baseCategories);
+		const tools = getIdentifiedBaseCategories(baseCategories).find(category => category.category === "Tools");
+		if (!tools) throw new Error("Tools category fixture was not created.");
+		const customCategoryId = "custom-category-123e4567-e89b-12d3-a456-426614174000";
+		settings.customCategories.push({ id: customCategoryId, category: "Personal" });
+		settings.categoryOrder.push(customCategoryId);
+		settings.serviceOrder[customCategoryId] = [];
+		settings.customServices[customCategoryId] = [];
+		settings.hiddenCategoryIds.push(tools.id, customCategoryId);
+
+		const normalized = normalizeHomepageSettings(settings, baseCategories, true);
+		const homepage = buildHomepage(normalized, baseCategories);
+
+		expect(normalized.hiddenCategoryIds).toEqual([tools.id, customCategoryId]);
+		expect(homepage.find(category => category.id === tools.id)?.hiddenByUser).toBe(true);
+		expect(homepage.find(category => category.id === tools.id)?.services.map(service => service.name)).toEqual([
+			"One",
+			"Two",
+		]);
+		expect(homepage.find(category => category.id === customCategoryId)?.hiddenByUser).toBe(true);
+	});
+
+	test("defaults category hiding to empty for older saved settings", () => {
+		const settings = createDefaultHomepageSettings(baseCategories);
+		const legacySettings = Object.fromEntries(
+			Object.entries(settings).filter(([key]) => key !== "hiddenCategoryIds")
+		);
+
+		expect(normalizeHomepageSettings(legacySettings, baseCategories).hiddenCategoryIds).toEqual([]);
+	});
+
+	test("rejects unknown hidden category ids in updates", () => {
+		const settings = createDefaultHomepageSettings(baseCategories);
+		settings.hiddenCategoryIds.push("unknown-category");
+
+		expect(() => normalizeHomepageSettings(settings, baseCategories, true)).toThrow(HomepageValidationError);
+		expect(normalizeHomepageSettings(settings, baseCategories).hiddenCategoryIds).toEqual([]);
+	});
+
 	test("moves default links between default and custom categories", () => {
 		const settings = createDefaultHomepageSettings(baseCategories);
 		const defaults = getIdentifiedBaseCategories(baseCategories);

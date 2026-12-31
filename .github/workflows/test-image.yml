@@ -28,6 +28,9 @@ jobs:
       - name: Run tests
         run: npm test -- --runInBand
 
+      - name: Verify editor opacity utility
+        run: npm run tailwind && grep -q '\.opacity-50' public/main.css
+
   build:
     needs: test
     runs-on: ubuntu-latest

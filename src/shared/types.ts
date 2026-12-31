@@ -2,6 +2,7 @@ export interface IServiceCategory {
 	id?: string;
 	isDefault?: boolean;
 	category: string;
+	hiddenByUser?: boolean;
 	bubble?: boolean;
 	bubbleBGLight?: string;
 	bubbleBGDark?: string;

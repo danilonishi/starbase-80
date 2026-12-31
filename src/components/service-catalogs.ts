@@ -55,12 +55,17 @@ const ServiceCatalog = function (props: ICatalogProps) {
 		}
 	}
 
+	if (homepage && category.hiddenByUser) {
+		liClassName += " hidden";
+	}
+
 	const categoryIdAttribute =
 		typeof category.id === "string" ? ` data-category-id="${escapeHtml(category.id)}"` : "";
+	const categoryToggleAttribute = homepage ? " data-category-toggle" : "";
 
 	return `
 		<li class="${liClassName}"${categoryIdAttribute}>
-			<h2 class="${categoryClassName}">${escapeHtml(category.category)}</h2>
+			<h2 class="${categoryClassName}"${categoryToggleAttribute}>${escapeHtml(category.category)}</h2>
 			${Services({
 				services: category.services,
 				categoryBubblePadding: category.iconBubblePadding,

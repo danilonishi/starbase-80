@@ -8,6 +8,8 @@
 @source inline("bg-transparent");
 @source inline("bg-black");
 @source inline("bg-white");
+@source inline("opacity-50");
+@source inline("cursor-pointer");
 
 html {
 	background-color: var(--color-slate-50);

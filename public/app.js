@@ -197,6 +197,7 @@
 					"dark:text-slate-200 text-2xl text-slate-600 font-light py-2 px-4",
 					category.category
 				);
+				heading.setAttribute("data-category-toggle", "");
 				const grid = createElement(
 					"ul",
 					"grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-1 lg:gap-2 lg:gap-y-4"
@@ -265,6 +266,7 @@
 				);
 				remove.type = "button";
 				remove.setAttribute("data-remove-category", "");
+				remove.setAttribute("data-item-action", "");
 				remove.addEventListener("click", () => {
 					try {
 						removeCategory(category.id);
@@ -279,7 +281,10 @@
 				for (const categoryElement of catalog.querySelectorAll("[data-category-id]")) {
 					categoryElement.draggable = editing;
 					categoryElement.classList.toggle("cursor-grab", editing);
-					categoryElement.title = editing ? "Drag this category to reorder it" : "";
+					categoryElement.title = editing ? "Drag to reorder; click the category name to hide or restore it" : "";
+					categoryElement
+						.querySelector(":scope > h2")
+						?.classList.toggle("cursor-pointer", editing);
 					const removeButton = categoryElement.querySelector("[data-remove-category]");
 					if (editing) {
 						addRemoveCategoryButton(categoryElement);
@@ -305,6 +310,7 @@
 					}
 				}
 				updateServicePresentation();
+				updateCategoryPresentation();
 			};
 
 			const removeCategory = categoryId => {
@@ -344,6 +350,7 @@
 				}
 
 				settings.customCategories = settings.customCategories.filter(item => item.id !== categoryId);
+				settings.hiddenCategoryIds = settings.hiddenCategoryIds.filter(id => id !== categoryId);
 				delete settings.customServices[categoryId];
 				delete settings.serviceOrder[categoryId];
 				settings.categoryOrder = settings.categoryOrder.filter(id => id !== categoryId);
@@ -479,7 +486,10 @@
 						}
 					}
 				});
-				actions.append(up, down);
+				const toggleHidden = createMoveButton("Hide", "Hide category");
+				toggleHidden.dataset.toggleCategoryHidden = "";
+				toggleHidden.addEventListener("click", () => toggleCategoryVisibility(categoryId));
+				actions.append(up, down, toggleHidden);
 				const heading = categoryElement.querySelector(":scope > h2");
 				if (!heading) throw new Error("The category heading is missing.");
 				heading.after(actions);
@@ -574,6 +584,31 @@
 				}
 			};
 
+			const updateCategoryPresentation = () => {
+				for (const categoryElement of catalog.querySelectorAll("[data-category-id]")) {
+					const categoryId = categoryElement.dataset.categoryId;
+					const hidden = settings.hiddenCategoryIds.includes(categoryId);
+					categoryElement.classList.toggle("hidden", hidden && !editing);
+					categoryElement.classList.toggle("opacity-50", hidden && editing);
+					const toggleHidden = categoryElement.querySelector("[data-toggle-category-hidden]");
+					if (toggleHidden) {
+						const label = hidden ? "Restore" : "Hide";
+						const name = categoryElement.querySelector(":scope > h2")?.textContent || "category";
+						toggleHidden.textContent = label;
+						toggleHidden.setAttribute("aria-label", `${label} category ${name}`);
+					}
+				}
+			};
+
+			const toggleCategoryVisibility = categoryId => {
+				if (settings.hiddenCategoryIds.includes(categoryId)) {
+					settings.hiddenCategoryIds = settings.hiddenCategoryIds.filter(id => id !== categoryId);
+				} else {
+					settings.hiddenCategoryIds.push(categoryId);
+				}
+				updateCategoryPresentation();
+			};
+
 			const openLinkDialog = () => {
 				const form = linkDialog.querySelector("form");
 				form.reset();
@@ -643,37 +678,50 @@
 				if (!editing || !(event.target instanceof Element)) return;
 				if (event.target.closest("[data-item-action]")) return;
 				const serviceElement = event.target.closest("[data-service-id]");
-				if (!serviceElement) return;
+				if (serviceElement) {
+					event.preventDefault();
+					if (suppressNextClick) {
+						suppressNextClick = false;
+						return;
+					}
+
+					const serviceId = serviceElement.dataset.serviceId;
+					let service;
+					for (const category of model.categories) {
+						service = category.services.find(item => item.id === serviceId);
+						if (service) break;
+					}
+					if (!service) {
+						showError(editError, new Error("The selected link could not be found."));
+						return;
+					}
+					if (service.isDefault) {
+						if (service.defaultHidden) return;
+						const hidden = settings.hiddenDefaultServiceIds;
+						if (hidden.includes(serviceId)) {
+							settings.hiddenDefaultServiceIds = hidden.filter(id => id !== serviceId);
+						} else {
+							hidden.push(serviceId);
+						}
+					} else if (removedCustomServiceIds.has(serviceId)) {
+						removedCustomServiceIds.delete(serviceId);
+					} else {
+						removedCustomServiceIds.add(serviceId);
+					}
+					updateServicePresentation();
+					return;
+				}
+
+				const categoryTitle = event.target.closest("[data-category-toggle]");
+				const categoryElement = categoryTitle?.closest("[data-category-id]");
+				const categoryId = categoryElement?.dataset.categoryId;
+				if (!categoryId) return;
 				event.preventDefault();
 				if (suppressNextClick) {
 					suppressNextClick = false;
 					return;
 				}
-
-				const serviceId = serviceElement.dataset.serviceId;
-				let service;
-				for (const category of model.categories) {
-					service = category.services.find(item => item.id === serviceId);
-					if (service) break;
-				}
-				if (!service) {
-					showError(editError, new Error("The selected link could not be found."));
-					return;
-				}
-				if (service.isDefault) {
-					if (service.defaultHidden) return;
-					const hidden = settings.hiddenDefaultServiceIds;
-					if (hidden.includes(serviceId)) {
-						settings.hiddenDefaultServiceIds = hidden.filter(id => id !== serviceId);
-					} else {
-						hidden.push(serviceId);
-					}
-				} else if (removedCustomServiceIds.has(serviceId)) {
-					removedCustomServiceIds.delete(serviceId);
-				} else {
-					removedCustomServiceIds.add(serviceId);
-				}
-				updateServicePresentation();
+				toggleCategoryVisibility(categoryId);
 			});
 			catalog.addEventListener("dragstart", event => {
 				if (!editing || !(event.target instanceof Element)) return;
@@ -747,6 +795,7 @@
 				draggedItem = undefined;
 				dropTarget = undefined;
 				updateServicePresentation();
+				updateCategoryPresentation();
 				setTimeout(() => {
 					suppressNextClick = false;
 				}, 0);

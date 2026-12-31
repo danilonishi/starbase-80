@@ -68,6 +68,30 @@ describe("ServiceCatalogList Component", () => {
 			expect(result).toContain("data-homepage-categories");
 			expect(result).toContain('data-category-id="category-id"');
 		});
+
+		test("keeps hidden categories and their links available to the homepage editor", () => {
+			const result = ServiceCatalogList({
+				homepage: true,
+				categories: [
+					{
+						id: "hidden-category",
+						category: "Hidden",
+						hiddenByUser: true,
+						services: [
+							{
+								id: "kept-link",
+								name: "Kept link",
+								uri: "https://kept.example.com",
+							},
+						],
+					},
+				],
+			});
+
+			expect(result).toContain('class="mt-12 first:mt-0 xl:first:mt-6 hidden"');
+			expect(result).toContain("data-category-toggle");
+			expect(result).toContain('data-service-id="kept-link"');
+		});
 	});
 
 	describe("With bubble variations", () => {
