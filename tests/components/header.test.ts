@@ -42,6 +42,17 @@ describe("Header Component", () => {
 			});
 			expect(result).toMatchSnapshot();
 		});
+
+		test("shows an escaped username below the page title", () => {
+			const result = Header({
+				title: "My App",
+				userName: "<danilo>",
+			});
+
+			expect(result).toContain("Logged in as <strong");
+			expect(result).toContain("&lt;danilo&gt;");
+			expect(result).not.toContain("<strong class=\"font-semibold\"><danilo>");
+		});
 	});
 
 	describe("With icon variations", () => {

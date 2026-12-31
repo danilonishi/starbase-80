@@ -34,6 +34,7 @@ interface IOpenIdClient {
 	buildAuthorizationUrl: typeof import("openid-client").buildAuthorizationUrl;
 	calculatePKCECodeChallenge: typeof import("openid-client").calculatePKCECodeChallenge;
 	discovery: typeof import("openid-client").discovery;
+	fetchUserInfo: typeof import("openid-client").fetchUserInfo;
 	randomNonce: typeof import("openid-client").randomNonce;
 	randomPKCECodeVerifier: typeof import("openid-client").randomPKCECodeVerifier;
 	randomState: typeof import("openid-client").randomState;
@@ -136,6 +137,10 @@ function requireAuthenticated(request: Request, response: Response, next: expres
 		return;
 	}
 	next();
+}
+
+function displayUserName(user: IUserSession): string {
+	return user.name === user.id ? "Authenticated user" : user.name;
 }
 
 function requireSameOrigin(expectedOrigin: string): express.RequestHandler {
@@ -337,12 +342,20 @@ async function start(): Promise<void> {
 				throw new Error("The identity provider did not return a valid subject claim.");
 			}
 
-			const email = typeof claims.email === "string" ? claims.email : undefined;
+			const userInfo = await oidc.fetchUserInfo(oidcConfiguration, tokens.access_token, claims.sub);
+			const preferredUsername =
+				(typeof userInfo.preferred_username === "string" && userInfo.preferred_username) ||
+				(typeof claims.preferred_username === "string" && claims.preferred_username);
+			const email =
+				(typeof userInfo.email === "string" && userInfo.email) ||
+				(typeof claims.email === "string" && claims.email) ||
+				undefined;
 			const name =
+				preferredUsername ||
+				(typeof userInfo.name === "string" && userInfo.name) ||
 				(typeof claims.name === "string" && claims.name) ||
-				(typeof claims.preferred_username === "string" && claims.preferred_username) ||
 				email ||
-				claims.sub;
+				"Authenticated user";
 
 			await regenerateSession(request);
 			request.session.user = { id: claims.sub, name, ...(email ? { email } : {}) };
@@ -361,6 +374,7 @@ async function start(): Promise<void> {
 		const page = IndexPage({
 			icon: PAGEICON,
 			title: PAGETITLE,
+			userName: displayUserName(request.session.user),
 			categories: buildHomepage(settings),
 		});
 		const template = await fs.readFile(pageTemplatePath, "utf8");
@@ -384,7 +398,7 @@ async function start(): Promise<void> {
 		const settings = getUserSettings(database, request.session.user.id);
 		response.setHeader("Cache-Control", "no-store");
 		response.json({
-			user: { name: request.session.user.name, email: request.session.user.email },
+			user: { name: displayUserName(request.session.user), email: request.session.user.email },
 			settings,
 			categories: buildHomepage(settings),
 		});

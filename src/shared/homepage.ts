@@ -7,6 +7,7 @@ export interface IHomepageService extends IService {
 	id: string;
 	isDefault: boolean;
 	defaultHidden?: boolean;
+	baseCategoryId?: string;
 }
 
 export interface IHomepageCategory extends IServiceCategory {
@@ -27,6 +28,7 @@ export interface ICustomCategory {
 export interface IUserHomepageSettings {
 	categoryOrder: string[];
 	serviceOrder: Record<string, string[]>;
+	defaultServiceCategories: Record<string, string>;
 	hiddenDefaultServiceIds: string[];
 	customCategories: ICustomCategory[];
 	customServices: Record<string, ICustomService[]>;
@@ -70,6 +72,7 @@ export function createDefaultHomepageSettings(baseCategories = getBaseCategories
 		serviceOrder: Object.fromEntries(
 			categories.map(category => [category.id, category.services.map(service => service.id)])
 		),
+		defaultServiceCategories: {},
 		hiddenDefaultServiceIds: [],
 		customCategories: [],
 		customServices: {},
@@ -95,6 +98,12 @@ export function normalizeHomepageSettings(
 	const customCategories = parseCustomCategories(value.customCategories, baseCategoryIds);
 	const categoryIds = new Set([...baseCategoryIds, ...customCategories.map(category => category.id)]);
 	const customServices = parseCustomServices(value.customServices, categoryIds, defaultServiceIds, strict);
+	const defaultServiceCategories = parseDefaultServiceCategories(
+		value.defaultServiceCategories,
+		defaultServiceIds,
+		categoryIds,
+		strict
+	);
 	const categoryOrder = parseIdArray(value.categoryOrder, "categoryOrder", categoryIds, strict);
 	const hiddenDefaultServiceIds = parseIdArray(
 		value.hiddenDefaultServiceIds,
@@ -108,6 +117,7 @@ export function normalizeHomepageSettings(
 		base,
 		customCategories,
 		customServices,
+		defaultServiceCategories,
 		strict
 	);
 
@@ -120,6 +130,7 @@ export function normalizeHomepageSettings(
 	return {
 		categoryOrder,
 		serviceOrder,
+		defaultServiceCategories,
 		hiddenDefaultServiceIds,
 		customCategories,
 		customServices,
@@ -132,36 +143,43 @@ export function buildHomepage(
 ): IHomepageCategory[] {
 	const defaults = getIdentifiedBaseCategories(baseCategories);
 	const hiddenIds = new Set(settings.hiddenDefaultServiceIds);
-	const categories = defaults.map(category => {
-		const customServices = settings.customServices[category.id] ?? [];
-		const services = [...category.services, ...customServices.map(service => ({ ...service, isDefault: false }))];
-		const serviceOrder = settings.serviceOrder[category.id] ?? [];
-
-		return {
-			...category,
-			services: orderByIds(services, serviceOrder).map(service => ({
-				...service,
-				defaultHidden: service.isDefault && service.hidden === true,
-				hidden: service.hidden === true || (service.isDefault && hiddenIds.has(service.id)),
-			})),
-		};
-	});
-
+	const categories = defaults.map(category => ({ ...category, services: [] as IHomepageService[] }));
 	for (const category of settings.customCategories) {
-		const services = (settings.customServices[category.id] ?? []).map(service => ({
-			...service,
-			isDefault: false,
-		}));
 		categories.push({
 			id: category.id,
 			isDefault: false,
 			category: category.category,
-			services: orderByIds(services, settings.serviceOrder[category.id] ?? []).map(service => ({
+			services: [],
+		});
+	}
+	const categoriesById = new Map(categories.map(category => [category.id, category]));
+
+	for (const baseCategory of defaults) {
+		for (const service of baseCategory.services) {
+			const categoryId = settings.defaultServiceCategories[service.id] ?? baseCategory.id;
+			const category = categoriesById.get(categoryId);
+			if (!category) {
+				throw new HomepageValidationError("A default link references an unknown category.");
+			}
+			category.services.push({
 				...service,
+				baseCategoryId: baseCategory.id,
+				defaultHidden: service.hidden === true,
+				hidden: service.hidden === true || hiddenIds.has(service.id),
+			});
+		}
+	}
+
+	for (const category of categories) {
+		category.services.push(
+			...(settings.customServices[category.id] ?? []).map(service => ({
+				...service,
+				isDefault: false,
 				defaultHidden: false,
 				hidden: false,
-			})),
-		});
+			}))
+		);
+		category.services = orderByIds(category.services, settings.serviceOrder[category.id] ?? []);
 	}
 
 	return orderByIds(categories, settings.categoryOrder);
@@ -277,6 +295,32 @@ function parseCustomServices(
 	return parsed;
 }
 
+function parseDefaultServiceCategories(
+	value: unknown,
+	defaultServiceIds: Set<string>,
+	categoryIds: Set<string>,
+	strict: boolean
+): Record<string, string> {
+	if (typeof value === "undefined") {
+		return {};
+	}
+	if (!isRecord(value)) {
+		throw new HomepageValidationError("defaultServiceCategories must be an object.");
+	}
+
+	const parsed: Record<string, string> = {};
+	for (const [serviceId, categoryId] of Object.entries(value)) {
+		if (!defaultServiceIds.has(serviceId) || typeof categoryId !== "string" || !categoryIds.has(categoryId)) {
+			if (strict) {
+				throw new HomepageValidationError("A default link references an unknown category or link.");
+			}
+			continue;
+		}
+		parsed[serviceId] = categoryId;
+	}
+	return parsed;
+}
+
 function parseIcon(value: unknown): string {
 	const icon = parseString(value, "icon", 2048);
 	if (icon.startsWith("selfhst-") && /^[a-z0-9][a-z0-9._-]{0,120}$/i.test(icon.slice("selfhst-".length))) {
@@ -318,6 +362,7 @@ function parseServiceOrder(
 	base: IHomepageCategory[],
 	customCategories: ICustomCategory[],
 	customServices: Record<string, ICustomService[]>,
+	defaultServiceCategories: Record<string, string>,
 	strict: boolean
 ): Record<string, string[]> {
 	if (!isRecord(value)) {
@@ -326,16 +371,17 @@ function parseServiceOrder(
 
 	const serviceIdsByCategory = new Map<string, Set<string>>();
 	for (const category of base) {
-		serviceIdsByCategory.set(
-			category.id,
-			new Set([
-				...category.services.map(service => service.id),
-				...(customServices[category.id] ?? []).map(service => service.id),
-			])
-		);
+		serviceIdsByCategory.set(category.id, new Set(customServices[category.id]?.map(service => service.id) ?? []));
+		for (const service of category.services) {
+			const targetCategoryId = defaultServiceCategories[service.id] ?? category.id;
+			serviceIdsByCategory.get(targetCategoryId)?.add(service.id);
+		}
 	}
 	for (const category of customCategories) {
 		serviceIdsByCategory.set(category.id, new Set((customServices[category.id] ?? []).map(service => service.id)));
+	}
+	for (const [serviceId, categoryId] of Object.entries(defaultServiceCategories)) {
+		serviceIdsByCategory.get(categoryId)?.add(serviceId);
 	}
 
 	const parsed: Record<string, string[]> = {};

@@ -41,6 +41,14 @@ describe("Services Component", () => {
 			const result = Services({ services });
 			expect(result).toMatchSnapshot();
 		});
+
+		test("exposes service ids for homepage drag editing", () => {
+			const result = Services({
+				services: [{ id: "default-service-id", name: "Service", uri: "https://service.example.com" }],
+			});
+
+			expect(result).toContain('data-service-id="default-service-id"');
+		});
 	});
 
 	describe("With categoryBubblePadding variations", () => {

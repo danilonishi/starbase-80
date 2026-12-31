@@ -93,9 +93,9 @@ Set these variables in `.env`:
 
 The page and its homepage data are protected by Starbase's own OIDC session, even when the reverse proxy also uses Authelia forward authentication. Do not rely on identity headers as authentication. Keep Starbase on the private Caddy Docker network and do not publish its container port on the host.
 
-Each user's settings are keyed by the stable OIDC subject claim and stored in the SQLite database. The base `config.json` remains administrator-managed: users can reorder default categories and links, hide default links, and add/remove their own categories and links. New base entries appear automatically without overwriting personal organization. Changes are saved on the server and follow the user across devices.
+Each user's settings are keyed by the stable OIDC subject claim and stored in the SQLite database. The base `config.json` remains administrator-managed: users can reorder categories, reorder links, move default links between categories, hide default links, and add/remove their own categories and links. New base entries appear automatically without overwriting personal organization. Changes are saved on the server and follow the user across devices.
 
-Use **Edit homepage** to manage the layout. For icons, enter a `selfhst-` icon name (the dialog links to the selfh.st catalog and previews the result), or upload a PNG up to 2 MB and 2048×2048 pixels. Uploaded icons are stored in the user's database and are only served to that user.
+Use **Edit homepage** to enter edit mode, then drag categories to reorder them or drag links to reorder or move them between categories. **Add category** and **Add link** appear below the edit control; changes are applied with **Save changes** or discarded with **Cancel editing**. For icons, enter a `selfhst-` icon name (the dialog links to the selfh.st catalog and previews the result), or upload a PNG up to 2 MB and 2048×2048 pixels. Uploaded icons are stored in the user's database and are only served to that user.
 
 The named `starbase80-data` volume contains sessions, homepage settings, and uploaded icons. Back up the volume before upgrades. Use a SQLite-aware backup while the service is running, or stop the container before copying the database and its SQLite sidecar files.
 

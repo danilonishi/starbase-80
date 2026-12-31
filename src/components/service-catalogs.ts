@@ -6,13 +6,16 @@ import { Services } from "./services";
 
 interface IProps {
 	categories: IServiceCategory[];
+	homepage?: boolean;
 }
 
 export const ServiceCatalogList = function (props: IProps) {
-	const { categories } = props;
+	const { categories, homepage } = props;
+	const homepageAttribute =
+		homepage || categories.some(category => typeof category.id === "string") ? " data-homepage-categories" : "";
 
 	return `
-		<ul>
+		<ul${homepageAttribute}>
 			${categories.map(category => ServiceCatalog({ category })).join("")}
 		</ul>
 	`;
@@ -51,8 +54,11 @@ const ServiceCatalog = function (props: ICatalogProps) {
 		}
 	}
 
+	const categoryIdAttribute =
+		typeof category.id === "string" ? ` data-category-id="${escapeHtml(category.id)}"` : "";
+
 	return `
-		<li class="${liClassName}">
+		<li class="${liClassName}"${categoryIdAttribute}>
 			<h2 class="${categoryClassName}">${escapeHtml(category.category)}</h2>
 			${Services({ services: category.services, categoryBubblePadding: category.iconBubblePadding })}
 		</li>

@@ -7,11 +7,12 @@ import { SHOWHEADER, SHOWHEADERLINE, SHOWHEADERTOP } from "../variables";
 interface IProps {
 	title?: string;
 	icon?: string;
+	userName?: string;
 	categories?: IServiceCategory[];
 }
 
 export const IndexPage = function (props: IProps): string {
-	const { icon, title, categories } = props;
+	const { icon, title, userName, categories } = props;
 	const myServices = categories ?? getBaseCategories();
 
 	let headerClassName = "p-4";
@@ -51,13 +52,13 @@ export const IndexPage = function (props: IProps): string {
 					SHOWHEADER
 						? `
 					<div class="${headerClassName}">
-					${Header({ icon, title })}
+					${Header({ icon, title, userName })}
 					</div>
 				`
 						: ``
 				}
 				<div class="${serviceCatalogListWrapperClassName}">
-				${ServiceCatalogList({ categories: myServices })}
+				${ServiceCatalogList({ categories: myServices, homepage: Boolean(userName) })}
 				</div>
 			</div>
 		</div>

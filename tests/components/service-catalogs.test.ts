@@ -58,6 +58,16 @@ describe("ServiceCatalogList Component", () => {
 			const result = ServiceCatalogList({ categories });
 			expect(result).toMatchSnapshot();
 		});
+
+		test("adds homepage drag hooks when rendering identified categories", () => {
+			const result = ServiceCatalogList({
+				homepage: true,
+				categories: [{ id: "category-id", category: "Tools", services: [] }],
+			});
+
+			expect(result).toContain("data-homepage-categories");
+			expect(result).toContain('data-category-id="category-id"');
+		});
 	});
 
 	describe("With bubble variations", () => {

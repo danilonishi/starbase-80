@@ -44,8 +44,10 @@ function Service(props: IServiceProps) {
 		newWindow,
 	} = service;
 
+	const serviceIdAttribute = typeof service.id === "string" ? ` data-service-id="${escapeHtml(service.id)}"` : "";
+
 	return `
-		<li class="p-4">
+		<li class="p-4"${serviceIdAttribute}>
 		${Anchor({
 			uri,
 			newWindow,

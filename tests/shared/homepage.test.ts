@@ -68,6 +68,48 @@ describe("Personal homepage settings", () => {
 		expect(homepage[2].services[0].name).toBe("New default");
 	});
 
+	test("moves default links between default and custom categories", () => {
+		const settings = createDefaultHomepageSettings(baseCategories);
+		const defaults = getIdentifiedBaseCategories(baseCategories);
+		const tools = defaults.find(category => category.category === "Tools");
+		const media = defaults.find(category => category.category === "Media");
+		if (!tools || !media) throw new Error("Fixture categories were not created.");
+		const personalId = "custom-category-123e4567-e89b-12d3-a456-426614174000";
+		settings.customCategories.push({ id: personalId, category: "Personal" });
+		settings.categoryOrder.push(personalId);
+		settings.serviceOrder[personalId] = [];
+
+		const movedToMedia = tools.services[0].id;
+		const movedToPersonal = tools.services[1].id;
+		settings.defaultServiceCategories[movedToMedia] = media.id;
+		settings.defaultServiceCategories[movedToPersonal] = personalId;
+		settings.serviceOrder[tools.id] = [];
+		settings.serviceOrder[media.id].push(movedToMedia);
+		settings.serviceOrder[personalId].push(movedToPersonal);
+
+		const homepage = buildHomepage(normalizeHomepageSettings(settings, baseCategories, true), baseCategories);
+
+		expect(homepage.find(category => category.id === tools.id)?.services).toHaveLength(0);
+		expect(homepage.find(category => category.id === media.id)?.services.map(service => service.name)).toEqual([
+			"Player",
+			"One",
+		]);
+		expect(homepage.find(category => category.id === personalId)?.services.map(service => service.name)).toEqual([
+			"Two",
+		]);
+	});
+
+	test("rejects default link category overrides for unknown links or categories", () => {
+		const settings = createDefaultHomepageSettings(baseCategories);
+		settings.defaultServiceCategories["unknown-service"] = settings.categoryOrder[0];
+		expect(() => normalizeHomepageSettings(settings, baseCategories, true)).toThrow(HomepageValidationError);
+
+		delete settings.defaultServiceCategories["unknown-service"];
+		const defaultServiceId = getIdentifiedBaseCategories(baseCategories)[0].services[0].id;
+		settings.defaultServiceCategories[defaultServiceId] = "unknown-category";
+		expect(() => normalizeHomepageSettings(settings, baseCategories, true)).toThrow(HomepageValidationError);
+	});
+
 	test("rejects unsafe link URLs and unknown default ids in updates", () => {
 		const settings = createDefaultHomepageSettings(baseCategories);
 		const customCategoryId = "custom-category-123e4567-e89b-12d3-a456-426614174000";
