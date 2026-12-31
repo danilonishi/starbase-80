@@ -343,6 +343,7 @@
 					}
 				}
 
+				settings.customCategories = settings.customCategories.filter(item => item.id !== categoryId);
 				delete settings.customServices[categoryId];
 				delete settings.serviceOrder[categoryId];
 				settings.categoryOrder = settings.categoryOrder.filter(id => id !== categoryId);
