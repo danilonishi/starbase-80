@@ -1,6 +1,6 @@
 My crappy fork of the excellent **starbase80** (https://github.com/notclickable-jordan/starbase-80)
 
-This branch is **vibe-coded** to add:
+This fork is **vibe-coded** to add:
 
   * Per-user customization
     * OIDC User authentication
