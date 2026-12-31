@@ -345,6 +345,21 @@ async function start(): Promise<void> {
 		asyncRoute(async (request, response) => {
 			const { oidcCodeVerifier, oidcNonce, oidcState } = request.session;
 			if (!oidcCodeVerifier || !oidcNonce || !oidcState) {
+				const storedSession = database
+					.prepare("SELECT data FROM sessions WHERE id = ? AND expires_at > ?")
+					.get(request.sessionID, Date.now()) as { data: string } | undefined;
+				const storedSessionData = storedSession
+					? (JSON.parse(storedSession.data) as session.SessionData)
+					: undefined;
+				console.warn("OIDC callback could not resume the sign-in session.", {
+					sessionCookiePresent:
+						request.get("cookie")?.split(";").some(cookie => cookie.trim().startsWith("starbase.sid=")) ??
+						false,
+					sessionRecordFound: Boolean(storedSession),
+					transactionStateFound: Boolean(
+						storedSessionData?.oidcCodeVerifier && storedSessionData.oidcNonce && storedSessionData.oidcState
+					),
+				});
 				response.status(400).send("The sign-in request expired. Please start again.");
 				return;
 			}
