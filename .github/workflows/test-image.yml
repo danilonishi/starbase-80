@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - test-dashboard
+      - feature/sqlite-backup-recovery
 
 permissions:
   contents: read

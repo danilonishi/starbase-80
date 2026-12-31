@@ -4,6 +4,7 @@ import { createHmac, randomBytes, randomUUID } from "crypto";
 import Database from "better-sqlite3";
 import express, { ErrorRequestHandler, Request, Response } from "express";
 import session from "express-session";
+import { openStarbaseDatabase, SqliteBackupManager } from "./server/database";
 import { IndexPage } from "./pages/index";
 import {
 	buildHomepage,
@@ -272,36 +273,11 @@ async function start(): Promise<void> {
 	if (databasePath === ":memory:") {
 		throw new Error("SQLITE_PATH must point to persistent file storage.");
 	}
+	const backupDirectory = process.env.BACKUP_DIRECTORY || "/backups";
 	process.umask(0o077);
-	await fs.mkdir(path.dirname(databasePath), { recursive: true, mode: 0o700 });
-	const database = new Database(databasePath);
-	try {
-		await fs.chmod(databasePath, 0o600);
-	} catch (error) {
-		database.close();
-		throw new Error("Could not restrict access to the Starbase database file.", { cause: error });
-	}
-	database.pragma("journal_mode = WAL");
-	database.pragma("foreign_keys = ON");
-	database.exec(`
-		CREATE TABLE IF NOT EXISTS sessions (
-			id TEXT PRIMARY KEY,
-			expires_at INTEGER NOT NULL,
-			data TEXT NOT NULL
-		);
-		CREATE TABLE IF NOT EXISTS homepage_settings (
-			user_id TEXT PRIMARY KEY,
-			settings TEXT NOT NULL,
-			updated_at INTEGER NOT NULL
-		);
-		CREATE TABLE IF NOT EXISTS user_icons (
-			id TEXT PRIMARY KEY,
-			user_id TEXT NOT NULL,
-			image BLOB NOT NULL,
-			created_at INTEGER NOT NULL
-		);
-	`);
-	database.prepare("DELETE FROM sessions WHERE expires_at <= ?").run(Date.now());
+	const database = await openStarbaseDatabase(databasePath, backupDirectory);
+	const backupManager = new SqliteBackupManager(database, backupDirectory);
+	await backupManager.start();
 
 	const app = express();
 	const sessionDiagnosticKey = randomBytes(32);
@@ -600,11 +576,19 @@ async function start(): Promise<void> {
 
 	const close = () => {
 		server.close(error => {
-			database.close();
-			if (error) {
-				console.error("Could not close the Starbase application server cleanly:", error);
-				process.exitCode = 1;
-			}
+			void (async () => {
+				try {
+					await backupManager.stop();
+				} catch (backupError) {
+					console.error("Could not stop the SQLite backup scheduler cleanly:", backupError);
+					process.exitCode = 1;
+				}
+				database.close();
+				if (error) {
+					console.error("Could not close the Starbase application server cleanly:", error);
+					process.exitCode = 1;
+				}
+			})();
 		});
 	};
 	process.on("SIGTERM", close);

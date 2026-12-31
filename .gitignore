@@ -9,6 +9,8 @@ public/css
 .env
 .env.*
 !.env.example
+/backups/
+/backups-test/
 
 # Testing
 coverage/

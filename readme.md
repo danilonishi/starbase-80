@@ -5,3 +5,9 @@ DISCLAIMER
 This software is provided 'as is' and 'as available', without warranties of any kind, including implied warranties of merchantability and fitness for a particular purpose. ⁠The author is not responsible for any damages arising from its use.
 
 In **Edit homepage**, click or tap a category heading or its **Hide/Restore** control to hide or restore the entire category and its links. Hidden categories remain faded while editing and are saved with the rest of the user's homepage settings.
+
+## SQLite backup and recovery
+
+Starbase creates a verified SQLite snapshot at startup when no recent backup exists, then creates one every 24 hours. It keeps the 14 newest snapshots under `/backups`; snapshots include per-user homepage settings and uploaded icons, but omit transient login sessions. The default Compose setup mounts this directory separately from the database volume (`./backups` for the main service and `./backups-test` for the test service). Set `BACKUP_DIRECTORY` or `TEST_BACKUP_DIRECTORY` to a protected host directory to choose a different location.
+
+On startup, Starbase checks database integrity. If the database is missing or corrupt, it restores the newest valid snapshot, clears login sessions, and preserves damaged database files with a `.corrupt-<timestamp>` suffix. A fresh installation with no database, backup, or leftover SQLite sidecars initializes a new database. For an existing damaged database or leftover sidecars, Starbase preserves the files and fails to start if no valid backup is available rather than silently replacing user data. Backups and database files are restricted to owner-only permissions.

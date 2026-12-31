@@ -9,10 +9,12 @@ services:
             OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:?Set OIDC_CLIENT_SECRET in the test environment file}
             SESSION_SECRET: ${SESSION_SECRET:?Set SESSION_SECRET in the test environment file}
             SQLITE_PATH: /data/starbase.sqlite
+            BACKUP_DIRECTORY: /backups
         volumes:
             - ${CONFIG_FILE:?Set CONFIG_FILE in the test environment file}:/app/src/config/config.json:ro
             - ${ICONS_DIRECTORY:?Set ICONS_DIRECTORY in the test environment file}:/app/public/icons:ro
             - starbase80-test-data:/data
+            - ${TEST_BACKUP_DIRECTORY:-./backups-test}:/backups
         networks:
             nextcloud-aio:
                 aliases:
