@@ -34,12 +34,12 @@ TITLE=$(escape_sed_replacement "${TITLE}")
 LOGO=$(escape_sed_replacement "${LOGO}")
 
 # HTML replacement
-sed -i -e 's/My Website/'"${TITLE}"'/g' /app/index.html
-sed -i -e 's/\/logo\.png/'"${LOGO}"'/g' /app/index.html
+sed -i -e 's/Homelab/'"${TITLE}"'/g' /app/index.html
+sed -i -e 's/https:\/\/cdn\.jsdelivr\.net\/gh\/selfhst\/icons\/png\/homepage\.png/'"${LOGO}"'/g' /app/index.html
 
 # TypeScript replacement
-sed -i -e 's/PAGETITLE = "My Website"/PAGETITLE = "'"${TITLE}"'"/g' /app/src/variables.ts
-sed -i -e 's/PAGEICON = "\/logo\.png"/PAGEICON = "'"${LOGO}"'"/g' /app/src/variables.ts
+sed -i -e 's/PAGETITLE = "Homelab"/PAGETITLE = "'"${TITLE}"'"/g' /app/src/variables.ts
+sed -i -e 's/PAGEICON = "https:\/\/cdn\.jsdelivr\.net\/gh\/selfhst\/icons\/png\/homepage\.png"/PAGEICON = "'"${LOGO}"'"/g' /app/src/variables.ts
 sed -i -e 's/SHOWHEADER = true/SHOWHEADER = '"${HEADER}"'/g' /app/src/variables.ts
 sed -i -e 's/SHOWHEADERLINE = true/SHOWHEADERLINE = '"${HEADERLINE}"'/g' /app/src/variables.ts
 sed -i -e 's/SHOWHEADERTOP = false/SHOWHEADERTOP = '"${HEADERTOP}"'/g' /app/src/variables.ts

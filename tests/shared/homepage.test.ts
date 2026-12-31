@@ -55,6 +55,42 @@ describe("Personal homepage settings", () => {
 		expect(homepage[2].isDefault).toBe(false);
 	});
 
+	test("uses Homelab as the default title and normalizes per-user titles", () => {
+		const defaults = createDefaultHomepageSettings(baseCategories);
+		const legacySettings = Object.fromEntries(Object.entries(defaults).filter(([key]) => key !== "pageTitle"));
+
+		expect(defaults.pageTitle).toBe("Homelab");
+		expect(normalizeHomepageSettings(legacySettings, baseCategories).pageTitle).toBe("Homelab");
+		expect(normalizeHomepageSettings({ ...defaults, pageTitle: "  My Dashboard  " }, baseCategories).pageTitle).toBe(
+			"My Dashboard"
+		);
+		expect(() => normalizeHomepageSettings({ ...defaults, pageTitle: "   " }, baseCategories, true)).toThrow(
+			HomepageValidationError
+		);
+	});
+
+	test("hides the named default categories unless a user has saved visibility choices", () => {
+		const categories: IServiceCategory[] = [
+			{ category: "Shortcuts", services: [] },
+			{ category: "Management", services: [] },
+			{ category: "Content", services: [] },
+			{ category: "Other", services: [] },
+		];
+		const defaults = createDefaultHomepageSettings(categories);
+		const expectedHiddenIds = getIdentifiedBaseCategories(categories)
+			.filter(category => ["Shortcuts", "Management", "Content"].includes(category.category))
+			.map(category => category.id);
+		const legacySettings = Object.fromEntries(
+			Object.entries(defaults).filter(([key]) => key !== "hiddenCategoryIds")
+		);
+
+		expect(defaults.hiddenCategoryIds).toEqual(expectedHiddenIds);
+		expect(normalizeHomepageSettings(legacySettings, categories).hiddenCategoryIds).toEqual(expectedHiddenIds);
+		expect(normalizeHomepageSettings({ ...defaults, hiddenCategoryIds: [] }, categories).hiddenCategoryIds).toEqual(
+			[]
+		);
+	});
+
 	test("adds new base categories and links without losing saved preferences", () => {
 		const settings = createDefaultHomepageSettings(baseCategories);
 		const nextBase = [

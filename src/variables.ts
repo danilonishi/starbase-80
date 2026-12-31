@@ -1,5 +1,5 @@
-export const PAGETITLE = "My Website";
-export const PAGEICON = "/logo.png";
+export const PAGETITLE = "Homelab";
+export const PAGEICON = "https://cdn.jsdelivr.net/gh/selfhst/icons/png/homepage.png";
 export const SHOWHEADER = true;
 export const SHOWHEADERLINE = true;
 export const SHOWHEADERTOP = false;

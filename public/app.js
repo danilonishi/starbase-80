@@ -115,6 +115,16 @@
 			);
 			editButton.type = "button";
 			const controls = createElement("div", "hidden flex-col gap-2");
+			const pageTitleLabel = createElement("label", "block text-sm font-medium", "Page title");
+			const pageTitleInput = createElement(
+				"input",
+				"mt-1 w-full rounded-lg border border-slate-300 bg-transparent p-2 dark:border-slate-600"
+			);
+			pageTitleInput.type = "text";
+			pageTitleInput.maxLength = 80;
+			pageTitleInput.required = true;
+			pageTitleInput.value = settings.pageTitle;
+			pageTitleLabel.append(pageTitleInput);
 			const addCategoryButton = createElement("button", buttonClass, "Add category");
 			addCategoryButton.type = "button";
 			const addLinkButton = createElement("button", buttonClass, "Add link");
@@ -130,7 +140,12 @@
 			const editError = createElement("p", "hidden text-sm text-red-600");
 			editError.setAttribute("data-edit-error", "");
 			editError.setAttribute("role", "alert");
-			controls.append(addCategoryButton, addLinkButton, saveButton, cancelButton, editError);
+			controls.append(pageTitleLabel, addCategoryButton, addLinkButton, saveButton, cancelButton, editError);
+			const pageHeading = document.querySelector("[data-page-title]");
+			pageTitleInput.addEventListener("input", () => {
+				if (pageHeading) pageHeading.textContent = pageTitleInput.value;
+				document.title = pageTitleInput.value;
+			});
 			toolbar.append(editButton, controls);
 			const toolbarHost = document.querySelector("[data-homepage-toolbar]");
 			if (toolbarHost) {
@@ -705,7 +720,10 @@
 				editError.classList.add("hidden");
 				saveButton.disabled = true;
 				try {
+					const pageTitle = pageTitleInput.value.trim();
+					if (!pageTitle) throw new Error("Page title cannot be empty.");
 					const settingsToSave = JSON.parse(JSON.stringify(settings));
+					settingsToSave.pageTitle = pageTitle;
 					await request("/api/homepage", {
 						method: "PUT",
 						headers: { "Content-Type": "application/json" },

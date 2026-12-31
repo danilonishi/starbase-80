@@ -28,8 +28,8 @@ RUN nginx -t
 
 ENV NODE_ENV=production
 
-ENV TITLE="My Website"
-ENV LOGO="/logo.png"
+ENV TITLE="Homelab"
+ENV LOGO="https://cdn.jsdelivr.net/gh/selfhst/icons/png/homepage.png"
 ENV HEADER="true"
 ENV HEADERLINE="true"
 ENV HEADERTOP="false"

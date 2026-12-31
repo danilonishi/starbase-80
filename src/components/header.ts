@@ -15,7 +15,7 @@ export const Header = function (props: IProps) {
 				(`<img src="${escapeHtml(icon as string)}" alt="${escapeHtml(title || "")}" class="inline-block w-16 h-16" />`) :
 				``
 			}
-			<h1>${escapeHtml(String(title))}</h1>
+			<h1 data-page-title>${escapeHtml(String(title))}</h1>
 		</div>
 	`;
 	if (!userName) {

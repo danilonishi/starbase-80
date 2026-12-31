@@ -12,8 +12,9 @@ import {
 	getBaseCategories,
 	normalizeHomepageSettings,
 } from "./shared/homepage";
+import { escapeHtml } from "./shared/html";
 import { IUserHomepageSettings } from "./shared/homepage";
-import { PAGEICON, PAGETITLE } from "./variables";
+import { PAGEICON } from "./variables";
 
 interface IUserSession {
 	id: string;
@@ -437,7 +438,7 @@ async function start(): Promise<void> {
 		const settings = getUserSettings(database, request.session.user.id);
 		const page = IndexPage({
 			icon: PAGEICON,
-			title: PAGETITLE,
+			title: settings.pageTitle,
 			userName: displayUserName(request.session.user),
 			categories: buildHomepage(settings),
 		});
@@ -446,9 +447,19 @@ async function start(): Promise<void> {
 		if (!template.includes(root)) {
 			throw new Error("The homepage template does not contain its root element.");
 		}
+		const titleTag = /<title>[\s\S]*?<\/title>/;
+		if (!titleTag.test(template)) {
+			throw new Error("The homepage template does not contain its page title.");
+		}
 
 		response.setHeader("Cache-Control", "no-store");
-		response.type("html").send(template.replace(root, `<div id="root">${page}</div>`));
+		response
+			.type("html")
+			.send(
+				template
+					.replace(titleTag, `<title>${escapeHtml(settings.pageTitle)}</title>`)
+					.replace(root, `<div id="root">${page}</div>`)
+			);
 	});
 	app.get("/", sendHomepage);
 	app.get("/index.html", sendHomepage);

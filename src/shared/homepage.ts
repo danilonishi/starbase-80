@@ -1,7 +1,10 @@
 import { createHash } from "crypto";
 import userServicesOld from "../config.json";
 import userServices from "../config/config.json";
+import { PAGETITLE } from "../variables";
 import { IService, IServiceCategory } from "./types";
+
+const defaultHiddenCategoryNames = new Set(["Shortcuts", "Management", "Content"]);
 
 export interface IHomepageService extends IService {
 	id: string;
@@ -26,6 +29,7 @@ export interface ICustomCategory {
 }
 
 export interface IUserHomepageSettings {
+	pageTitle: string;
 	categoryOrder: string[];
 	serviceOrder: Record<string, string[]>;
 	defaultServiceCategories: Record<string, string>;
@@ -70,12 +74,13 @@ export function createDefaultHomepageSettings(baseCategories = getBaseCategories
 	const categories = getIdentifiedBaseCategories(baseCategories);
 
 	return {
+		pageTitle: PAGETITLE,
 		categoryOrder: categories.map(category => category.id),
 		serviceOrder: Object.fromEntries(
 			categories.map(category => [category.id, category.services.map(service => service.id)])
 		),
 		defaultServiceCategories: {},
-		hiddenCategoryIds: [],
+		hiddenCategoryIds: getDefaultHiddenCategoryIds(categories),
 		hiddenDefaultServiceIds: [],
 		hiddenCustomServiceIds: [],
 		customCategories: [],
@@ -98,10 +103,13 @@ export function normalizeHomepageSettings(
 
 	const base = getIdentifiedBaseCategories(baseCategories);
 	const baseCategoryIds = new Set(base.map(category => category.id));
+	const defaultHiddenCategoryIds = getDefaultHiddenCategoryIds(base);
 	const defaultServiceIds = new Set(base.flatMap(category => category.services.map(service => service.id)));
 	const customCategories = parseCustomCategories(value.customCategories, baseCategoryIds);
 	const categoryIds = new Set([...baseCategoryIds, ...customCategories.map(category => category.id)]);
 	const customServices = parseCustomServices(value.customServices, categoryIds, defaultServiceIds, strict);
+	const pageTitle =
+		typeof value.pageTitle === "undefined" ? PAGETITLE : parseString(value.pageTitle, "page title", 80);
 	const defaultServiceCategories = parseDefaultServiceCategories(
 		value.defaultServiceCategories,
 		defaultServiceIds,
@@ -111,7 +119,7 @@ export function normalizeHomepageSettings(
 	const categoryOrder = parseIdArray(value.categoryOrder, "categoryOrder", categoryIds, strict);
 	const hiddenCategoryIds =
 		typeof value.hiddenCategoryIds === "undefined"
-			? []
+			? defaultHiddenCategoryIds
 			: parseIdArray(value.hiddenCategoryIds, "hiddenCategoryIds", categoryIds, strict);
 	const hiddenDefaultServiceIds = parseIdArray(
 		value.hiddenDefaultServiceIds,
@@ -143,6 +151,7 @@ export function normalizeHomepageSettings(
 	}
 
 	return {
+		pageTitle,
 		categoryOrder,
 		serviceOrder,
 		defaultServiceCategories,
@@ -152,6 +161,10 @@ export function normalizeHomepageSettings(
 		customCategories,
 		customServices,
 	};
+}
+
+function getDefaultHiddenCategoryIds(categories: IHomepageCategory[]): string[] {
+	return categories.filter(category => defaultHiddenCategoryNames.has(category.category)).map(category => category.id);
 }
 
 export function buildHomepage(
