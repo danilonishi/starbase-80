@@ -97,7 +97,7 @@ Each user's settings are keyed by the stable OIDC subject claim and stored in th
 
 Use **Edit homepage** to enter edit mode. Drag categories or links on desktop; on touch devices, use the link up/down buttons and category selector, and the category up/down buttons. Click a link to mark it for removal (click again to restore it), then apply changes with **Save changes** or discard them with **Cancel editing**. **Add category** and **Add link** appear below the edit control. For icons, enter a `selfhst-` icon name (the dialog links to the selfh.st catalog and previews the result), or upload a PNG up to 2 MB and 2048×2048 pixels. Uploaded icons are stored in the user's database and are only served to that user.
 
-The displayed user name is read from the OIDC profile (`preferred_username`, `username`, `name`, `nickname`, or `email`). Configure Authelia to return at least one of these profile claims; the displayed value is refreshed at the next sign-in.
+The displayed user name uses Authelia's forwarded `Remote-Name` or `Remote-User` header, with OIDC profile claims as fallback. The headers are used only for display; OIDC remains the source of the user identity and settings key. Existing sessions refresh the displayed name on their next request through the authenticated reverse proxy.
 
 The named `starbase80-data` volume contains sessions, homepage settings, and uploaded icons. Back up the volume before upgrades. Use a SQLite-aware backup while the service is running, or stop the container before copying the database and its SQLite sidecar files.
 

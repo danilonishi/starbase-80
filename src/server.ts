@@ -143,6 +143,13 @@ function displayUserName(user: IUserSession): string {
 	return user.name === user.id ? "Authenticated user" : user.name;
 }
 
+function autheliaDisplayName(request: Request, userId?: string): string | undefined {
+	const name = firstNonEmptyString(request.get("Remote-Name"));
+	if (name && name !== userId) return name;
+	const username = firstNonEmptyString(request.get("Remote-User"));
+	return username === userId ? undefined : username;
+}
+
 function firstNonEmptyString(...values: unknown[]): string | undefined {
 	return values.find((value): value is string => typeof value === "string" && value.trim().length > 0)?.trim();
 }
@@ -294,6 +301,13 @@ async function start(): Promise<void> {
 			},
 		})
 	);
+	app.use((request, _response, next) => {
+		const name = autheliaDisplayName(request, request.session.user?.id);
+		if (request.session.user && name) {
+			request.session.user.name = name;
+		}
+		next();
+	});
 	app.use(express.json({ limit: "64kb" }));
 
 	app.get(
@@ -358,8 +372,9 @@ async function start(): Promise<void> {
 				(typeof claims.email === "string" && claims.email) ||
 				undefined;
 			const name =
-				preferredUsername ||
+				autheliaDisplayName(request, claims.sub) ||
 				firstNonEmptyString(userInfo.name, claims.name, userInfo.nickname, claims.nickname) ||
+				preferredUsername ||
 				email ||
 				"Authenticated user";
 			if (name === "Authenticated user") {

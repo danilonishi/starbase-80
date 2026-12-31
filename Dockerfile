@@ -24,6 +24,7 @@ COPY . .
 # Copy the nginx config to the correct folder
 COPY default.conf /etc/nginx/conf.d/default.conf
 COPY nginx.conf /etc/nginx/nginx.conf
+RUN nginx -t
 
 ENV NODE_ENV=production
 
