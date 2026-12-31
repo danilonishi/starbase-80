@@ -141,7 +141,7 @@
 			editError.setAttribute("data-edit-error", "");
 			editError.setAttribute("role", "alert");
 			controls.append(pageTitleLabel, addCategoryButton, addLinkButton, saveButton, cancelButton, editError);
-			const pageHeading = document.querySelector("[data-page-title]");
+			const pageHeading = document.querySelector("h1");
 			pageTitleInput.addEventListener("input", () => {
 				if (pageHeading) pageHeading.textContent = pageTitleInput.value;
 				document.title = pageTitleInput.value;
