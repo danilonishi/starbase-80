@@ -1,8 +1,8 @@
-# Build site using Node JS
+# Build the Starbase 80 application image.
 FROM node:26-slim
 
-# Install nginx and wget
-RUN apt-get update && apt-get install -y nginx wget
+# Install runtime and native-module build dependencies
+RUN apt-get update && apt-get install -y bash nginx wget python3 make g++
 
 ARG BUILD_DATE
 
@@ -16,14 +16,15 @@ LABEL \
 
 WORKDIR /app
 
-COPY package.json .
-RUN npm i --legacy-peer-deps
+COPY package.json package-lock.json ./
+RUN npm ci --legacy-peer-deps
 
 COPY . .
 
 # Copy the nginx config to the correct folder
 COPY default.conf /etc/nginx/conf.d/default.conf
 COPY nginx.conf /etc/nginx/nginx.conf
+RUN nginx -t
 
 ENV NODE_ENV=production
 
@@ -43,6 +44,9 @@ ENV HOVER="none"
 
 COPY version /
 EXPOSE 4173
+
+HEALTHCHECK --interval=30s --timeout=3s --start-period=30s --retries=3 \
+  CMD wget -q -O /dev/null http://127.0.0.1:4173/healthz || exit 1
 
 # Add signal handling for faster shutdown
 STOPSIGNAL SIGTERM

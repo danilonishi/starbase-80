@@ -66,8 +66,8 @@ exports[`Header Component Combined prop variations should render with rose theme
 exports[`Header Component Combined prop variations should render with special characters in title 1`] = `
 "
 		<div class="p-2 xl:p-4 flex flex-nowrap justify-center items-center gap-2 xl:flex-wrap">
-			<img src="/special-logo.svg" alt="App™ & Co. - "The Best" <Solution> for [Advanced] Users!" class="inline-block w-16 h-16" />
-			<h1>App™ & Co. - "The Best" <Solution> for [Advanced] Users!</h1>
+			<img src="/special-logo.svg" alt="App™ &amp; Co. - &quot;The Best&quot; &lt;Solution&gt; for [Advanced] Users!" class="inline-block w-16 h-16" />
+			<h1>App™ &amp; Co. - &quot;The Best&quot; &lt;Solution&gt; for [Advanced] Users!</h1>
 		</div>
 	"
 `;
@@ -166,7 +166,7 @@ exports[`Header Component With title variations should render with HTML-like tit
 "
 		<div class="p-2 xl:p-4 flex flex-nowrap justify-center items-center gap-2 xl:flex-wrap">
 			
-			<h1>App <em>with</em> emphasis & special chars: @#$%^&*()</h1>
+			<h1>App &lt;em&gt;with&lt;/em&gt; emphasis &amp; special chars: @#$%^&amp;*()</h1>
 		</div>
 	"
 `;

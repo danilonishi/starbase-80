@@ -1,28 +1,33 @@
 import { is } from "../shared/is";
+import { escapeHtml } from "../shared/html";
 import { IServiceCategory } from "../shared/types";
 import { CATEGORIES } from "../variables";
 import { Services } from "./services";
 
 interface IProps {
 	categories: IServiceCategory[];
+	homepage?: boolean;
 }
 
 export const ServiceCatalogList = function (props: IProps) {
-	const { categories } = props;
+	const { categories, homepage } = props;
+	const homepageAttribute =
+		homepage || categories.some(category => typeof category.id === "string") ? " data-homepage-categories" : "";
 
 	return `
-		<ul>
-			${categories.map(category => ServiceCatalog({ category })).join("")}
+		<ul${homepageAttribute}>
+			${categories.map(category => ServiceCatalog({ category, homepage })).join("")}
 		</ul>
 	`;
 };
 
 interface ICatalogProps {
 	category: IServiceCategory;
+	homepage?: boolean;
 }
 
 const ServiceCatalog = function (props: ICatalogProps) {
-	const { category } = props;
+	const { category, homepage } = props;
 
 	let categoryClassName = "dark:text-slate-200";
 
@@ -50,10 +55,22 @@ const ServiceCatalog = function (props: ICatalogProps) {
 		}
 	}
 
+	if (homepage && category.hiddenByUser) {
+		liClassName += " hidden";
+	}
+
+	const categoryIdAttribute =
+		typeof category.id === "string" ? ` data-category-id="${escapeHtml(category.id)}"` : "";
+	const categoryToggleAttribute = homepage ? " data-category-toggle" : "";
+
 	return `
-		<li class="${liClassName}">
-			<h2 class="${categoryClassName}">${category.category}</h2>
-			${Services({ services: category.services, categoryBubblePadding: category.iconBubblePadding })}
+		<li class="${liClassName}"${categoryIdAttribute}>
+			<h2 class="${categoryClassName}"${categoryToggleAttribute}>${escapeHtml(category.category)}</h2>
+			${Services({
+				services: category.services,
+				categoryBubblePadding: category.iconBubblePadding,
+				showUserHiddenDefaults: homepage,
+			})}
 		</li>
 	`;
 };

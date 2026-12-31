@@ -1,8 +1,24 @@
 services:
-    homepage:
-        image: jordanroher/starbase-80
-        ports:
-            - 4173:4173
+    starbase80:
+        build: .
+        image: starbase-80:local
+        environment:
+            PUBLIC_URL: ${PUBLIC_URL:?Set PUBLIC_URL in .env}
+            OIDC_ISSUER: ${OIDC_ISSUER:?Set OIDC_ISSUER in .env}
+            OIDC_CLIENT_ID: ${OIDC_CLIENT_ID:?Set OIDC_CLIENT_ID in .env}
+            OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:?Set OIDC_CLIENT_SECRET in .env}
+            SESSION_SECRET: ${SESSION_SECRET:?Set SESSION_SECRET in .env}
+            SQLITE_PATH: /data/starbase.sqlite
         volumes:
-            - ./config.json:/app/src/config/config.json
+            - ${CONFIG_FILE:-./src/config/config.json}:/app/src/config/config.json:ro
             - ./icons:/app/public/icons # or wherever, JSON icon paths are relative to /app/public
+            - starbase80-data:/data
+        networks:
+            - nextcloud-aio
+
+volumes:
+    starbase80-data:
+
+networks:
+    nextcloud-aio:
+        external: true

@@ -41,6 +41,14 @@ describe("Services Component", () => {
 			const result = Services({ services });
 			expect(result).toMatchSnapshot();
 		});
+
+		test("exposes service ids for homepage drag editing", () => {
+			const result = Services({
+				services: [{ id: "default-service-id", name: "Service", uri: "https://service.example.com" }],
+			});
+
+			expect(result).toContain('data-service-id="default-service-id"');
+		});
 	});
 
 	describe("With categoryBubblePadding variations", () => {
@@ -334,6 +342,40 @@ describe("Services Component", () => {
 			const result = Services({ services });
 			expect(result).toContain("Default Visible");
 		});
+
+		test("keeps user-hidden defaults available to the homepage editor only", () => {
+			const services: IService[] = [
+				{
+					id: "user-hidden",
+					name: "User hidden",
+					uri: "https://user-hidden.example.com",
+					isDefault: true,
+					hidden: true,
+				},
+				{
+					id: "base-hidden",
+					name: "Hidden by base config",
+					uri: "https://base-hidden.example.com",
+					isDefault: true,
+					hidden: true,
+					defaultHidden: true,
+				},
+				{
+					id: "hidden-custom",
+					name: "Hidden custom",
+					uri: "https://hidden-custom.example.com",
+					hidden: true,
+				},
+			];
+
+			const homepage = Services({ services, showUserHiddenDefaults: true });
+			const publicCatalog = Services({ services });
+
+			expect(homepage).toContain('<li class="p-4 hidden" data-service-id="user-hidden">');
+			expect(homepage).not.toContain("Hidden by base config");
+			expect(homepage).not.toContain("Hidden custom");
+			expect(publicCatalog).not.toContain("User hidden");
+		});
 	});
 
 	describe("Edge cases", () => {
@@ -361,6 +403,22 @@ describe("Services Component", () => {
 			];
 			const result = Services({ services });
 			expect(result).toMatchSnapshot();
+		});
+
+		test("escapes user-provided text before rendering HTML", () => {
+			const result = Services({
+				services: [
+					{
+						name: '<img src=x onerror="alert(1)">',
+						uri: "https://example.com",
+						description: "<script>alert(1)</script>",
+					},
+				],
+			});
+
+			expect(result).toContain("&lt;img src=x onerror=&quot;alert(1)&quot;&gt;");
+			expect(result).toContain("&lt;script&gt;alert(1)&lt;/script&gt;");
+			expect(result).not.toContain('<img src=x onerror="alert(1)">');
 		});
 	});
 });

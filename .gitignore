@@ -6,6 +6,9 @@ src/**/*.js
 public/index.html
 public/main.css
 public/css
+.env
+.env.*
+!.env.example
 
 # Testing
 coverage/

@@ -1,4 +1,5 @@
 import { is } from "../shared/is";
+import { escapeHtml } from "../shared/html";
 import { NEWWINDOW } from "../variables";
 
 interface IProps {
@@ -20,14 +21,14 @@ export const Anchor = function (props: IProps) {
 
 	if (newWindowLocal) {
 		return `
-			<a href="${uri}" target="_blank" rel="noopener noreferrer" title="${title || ""}" class="${className || ""}">
+			<a href="${escapeHtml(uri)}" target="_blank" rel="noopener noreferrer" title="${escapeHtml(title || "")}" class="${escapeHtml(className || "")}">
 				${children}
 			</a>
 		`;
 	}
 
 	return `
-		<a href="${uri}" title="${title || ""}" class="${className || ""}">
+		<a href="${escapeHtml(uri)}" title="${escapeHtml(title || "")}" class="${escapeHtml(className || "")}">
 			${children}
 		</a>
 	`;

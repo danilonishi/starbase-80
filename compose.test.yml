@@ -1,0 +1,26 @@
+services:
+    starbase80-test:
+        image: ${TEST_IMAGE:?Set TEST_IMAGE in the test environment file}
+        restart: unless-stopped
+        environment:
+            PUBLIC_URL: ${PUBLIC_URL:?Set PUBLIC_URL in the test environment file}
+            OIDC_ISSUER: ${OIDC_ISSUER:?Set OIDC_ISSUER in the test environment file}
+            OIDC_CLIENT_ID: ${OIDC_CLIENT_ID:?Set OIDC_CLIENT_ID in the test environment file}
+            OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:?Set OIDC_CLIENT_SECRET in the test environment file}
+            SESSION_SECRET: ${SESSION_SECRET:?Set SESSION_SECRET in the test environment file}
+            SQLITE_PATH: /data/starbase.sqlite
+        volumes:
+            - ${CONFIG_FILE:?Set CONFIG_FILE in the test environment file}:/app/src/config/config.json:ro
+            - ${ICONS_DIRECTORY:?Set ICONS_DIRECTORY in the test environment file}:/app/public/icons:ro
+            - starbase80-test-data:/data
+        networks:
+            nextcloud-aio:
+                aliases:
+                    - starbase80-test
+
+volumes:
+    starbase80-test-data:
+
+networks:
+    nextcloud-aio:
+        external: true

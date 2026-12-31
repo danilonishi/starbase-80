@@ -1,19 +1,19 @@
 import { Header } from "../components/header";
 import { ServiceCatalogList } from "../components/service-catalogs";
-import userServicesOld from "../config.json";
-import userServices from "../config/config.json";
-import { is } from "../shared/is";
+import { getBaseCategories } from "../shared/homepage";
 import { IServiceCategory } from "../shared/types";
 import { SHOWHEADER, SHOWHEADERLINE, SHOWHEADERTOP } from "../variables";
 
 interface IProps {
 	title?: string;
 	icon?: string;
+	userName?: string;
+	categories?: IServiceCategory[];
 }
 
 export const IndexPage = function (props: IProps): string {
-	const { icon, title } = props;
-	const myServices = (is.null(userServicesOld) ? userServices : userServicesOld) as IServiceCategory[];
+	const { icon, title, userName, categories } = props;
+	const myServices = categories ?? getBaseCategories();
 
 	let headerClassName = "p-4";
 
@@ -52,13 +52,14 @@ export const IndexPage = function (props: IProps): string {
 					SHOWHEADER
 						? `
 					<div class="${headerClassName}">
-					${Header({ icon, title })}
+					${Header({ icon, title, userName })}
+					${userName ? `<div data-homepage-toolbar class="mt-4"></div>` : ``}
 					</div>
 				`
 						: ``
 				}
 				<div class="${serviceCatalogListWrapperClassName}">
-				${ServiceCatalogList({ categories: myServices })}
+				${ServiceCatalogList({ categories: myServices, homepage: Boolean(userName) })}
 				</div>
 			</div>
 		</div>

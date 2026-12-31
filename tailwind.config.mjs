@@ -1,6 +1,6 @@
 /** @type {import('tailwindcss').Config} */
 export default {
-	content: ["./public/index.html"],
+	content: ["./public/index.html", "./public/app.js"],
 	safelist: [
 		/* Built from icon.tsx */
 		{

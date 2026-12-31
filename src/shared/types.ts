@@ -1,5 +1,8 @@
 export interface IServiceCategory {
+	id?: string;
+	isDefault?: boolean;
 	category: string;
+	hiddenByUser?: boolean;
 	bubble?: boolean;
 	bubbleBGLight?: string;
 	bubbleBGDark?: string;
@@ -8,10 +11,13 @@ export interface IServiceCategory {
 }
 
 export interface IService {
+	id?: string;
+	isDefault?: boolean;
 	name: string;
 	uri: string;
 
 	hidden?: boolean;
+	defaultHidden?: boolean;
 	description?: string;
 	icon?: string;
 	iconLight?: string;

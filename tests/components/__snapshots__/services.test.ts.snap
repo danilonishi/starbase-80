@@ -27,7 +27,7 @@ exports[`Services Component Edge cases should handle services with special chara
 			
 		<li class="p-4">
 		
-			<a href="https://special-chars.example.com/?param=value&other=123" target="_blank" rel="noopener noreferrer" title="" class="flex gap-4">
+			<a href="https://special-chars.example.com/?param=value&amp;other=123" target="_blank" rel="noopener noreferrer" title="" class="flex gap-4">
 				<span class="shrink-0 flex">
 			<span class="flex items-center justify-center overflow-hidden bg-contain w-16 h-16 rounded-2xl border border-black/5 shadow-sm bg-slate-200 dark:bg-gray-900" style="">
 				<span>
@@ -39,8 +39,8 @@ exports[`Services Component Edge cases should handle services with special chara
 				</span>
 			</span>
 		<div>
-			<h3 class="text-lg mt-1 font-semibold line-clamp-1">Service™ & Co. - "The Best" <Solution></h3>
-			<p class="text-sm text-black/50 dark:text-white/50 line-clamp-1">Description with special chars: @#$%^&*()[]{}|\\;:'",.<>?</p>
+			<h3 class="text-lg mt-1 font-semibold line-clamp-1">Service™ &amp; Co. - &quot;The Best&quot; &lt;Solution&gt;</h3>
+			<p class="text-sm text-black/50 dark:text-white/50 line-clamp-1">Description with special chars: @#$%^&amp;*()[]{}|\\;:&#39;&quot;,.&lt;&gt;?</p>
 		</div>
 			</a>
 		
@@ -95,7 +95,7 @@ exports[`Services Component Large service collections should render many service
 			<a href="https://service3.example.com" target="_blank" rel="noopener noreferrer" title="" class="flex gap-4">
 				<span class="shrink-0 flex"><span class="flex items-center justify-center overflow-hidden bg-contain w-16 h-16" style="">
 				<img
-					src=https://cdn.jsdelivr.net/gh/walkxcode/dashboard-icons/png/nextcloud.png
+					src="https://cdn.jsdelivr.net/gh/walkxcode/dashboard-icons/png/nextcloud.png"
 					alt=""
 					class="w-14 h-14 object-contain"
 				/>
@@ -114,7 +114,7 @@ exports[`Services Component Large service collections should render many service
 		<a href="https://service4.example.com" title="" class="flex gap-4">
 			<span class="shrink-0 flex"><span class="flex items-center justify-center overflow-hidden bg-contain w-16 h-16 rounded-2xl border border-black/5 shadow-sm" style="">
 				<img
-					src=https://cdn.jsdelivr.net/gh/selfhst/icons/png/jellyfin.png
+					src="https://cdn.jsdelivr.net/gh/selfhst/icons/png/jellyfin.png"
 					alt=""
 					class="w-14 h-14 object-contain"
 				/>
@@ -168,7 +168,7 @@ exports[`Services Component Large service collections should render many service
 			<a href="https://service7.example.com" target="_blank" rel="noopener noreferrer" title="" class="flex gap-4">
 				<span class="shrink-0 flex"><span class="flex items-center justify-center overflow-hidden bg-contain w-16 h-16 rounded-2xl border border-black/5 shadow-sm" style="">
 				<img
-					src=https://cdn.jsdelivr.net/gh/walkxcode/dashboard-icons/png/nextcloud.png
+					src="https://cdn.jsdelivr.net/gh/walkxcode/dashboard-icons/png/nextcloud.png"
 					alt=""
 					class="w-14 h-14 object-contain"
 				/>
@@ -187,7 +187,7 @@ exports[`Services Component Large service collections should render many service
 		<a href="https://service8.example.com" title="" class="flex gap-4">
 			<span class="shrink-0 flex"><span class="flex items-center justify-center overflow-hidden bg-contain w-16 h-16" style="">
 				<img
-					src=https://cdn.jsdelivr.net/gh/selfhst/icons/png/jellyfin.png
+					src="https://cdn.jsdelivr.net/gh/selfhst/icons/png/jellyfin.png"
 					alt=""
 					class="w-14 h-14 object-contain"
 				/>
@@ -241,7 +241,7 @@ exports[`Services Component Large service collections should render many service
 			<a href="https://service11.example.com" target="_blank" rel="noopener noreferrer" title="" class="flex gap-4">
 				<span class="shrink-0 flex"><span class="flex items-center justify-center overflow-hidden bg-contain w-16 h-16" style="">
 				<img
-					src=https://cdn.jsdelivr.net/gh/walkxcode/dashboard-icons/png/nextcloud.png
+					src="https://cdn.jsdelivr.net/gh/walkxcode/dashboard-icons/png/nextcloud.png"
 					alt=""
 					class="w-14 h-14 object-contain"
 				/>
@@ -260,7 +260,7 @@ exports[`Services Component Large service collections should render many service
 		<a href="https://service12.example.com" title="" class="flex gap-4">
 			<span class="shrink-0 flex"><span class="flex items-center justify-center overflow-hidden bg-contain w-16 h-16" style="">
 				<img
-					src=https://cdn.jsdelivr.net/gh/selfhst/icons/png/jellyfin.png
+					src="https://cdn.jsdelivr.net/gh/selfhst/icons/png/jellyfin.png"
 					alt=""
 					class="w-14 h-14 object-contain"
 				/>
@@ -721,7 +721,7 @@ exports[`Services Component With different icon types should render services wit
 			<a href="https://dashboard.example.com" target="_blank" rel="noopener noreferrer" title="" class="flex gap-4">
 				<span class="shrink-0 flex"><span class="flex items-center justify-center overflow-hidden bg-contain w-16 h-16 rounded-2xl border border-black/5 shadow-sm" style="">
 				<img
-					src=https://cdn.jsdelivr.net/gh/walkxcode/dashboard-icons/png/nextcloud.png
+					src="https://cdn.jsdelivr.net/gh/walkxcode/dashboard-icons/png/nextcloud.png"
 					alt=""
 					class="w-16 h-16 object-contain"
 				/>
@@ -740,7 +740,7 @@ exports[`Services Component With different icon types should render services wit
 			<a href="https://selfhst.example.com" target="_blank" rel="noopener noreferrer" title="" class="flex gap-4">
 				<span class="shrink-0 flex"><span class="flex items-center justify-center overflow-hidden bg-contain w-16 h-16 rounded-2xl border border-black/5 shadow-sm" style="">
 				<img
-					src=https://cdn.jsdelivr.net/gh/selfhst/icons/png/jellyfin.png
+					src="https://cdn.jsdelivr.net/gh/selfhst/icons/png/jellyfin.png"
 					alt=""
 					class="w-16 h-16 object-contain"
 				/>
