@@ -143,6 +143,26 @@ function displayUserName(user: IUserSession): string {
 	return user.name === user.id ? "Authenticated user" : user.name;
 }
 
+function presentedSessionId(request: Request): string | undefined {
+	const cookie = request
+		.get("cookie")
+		?.split(";")
+		.map(value => value.trim())
+		.find(value => value.startsWith("starbase.sid="));
+	if (!cookie) return undefined;
+
+	let value: string;
+	try {
+		value = decodeURIComponent(cookie.slice("starbase.sid=".length));
+	} catch {
+		return undefined;
+	}
+
+	if (!value.startsWith("s:")) return undefined;
+	const signatureSeparator = value.lastIndexOf(".");
+	return signatureSeparator > 2 ? value.slice(2, signatureSeparator) : undefined;
+}
+
 function autheliaDisplayName(request: Request, userId?: string): string | undefined {
 	const name = firstNonEmptyString(request.get("Remote-Name"));
 	if (name && name !== userId) return name;
@@ -326,6 +346,18 @@ async function start(): Promise<void> {
 			request.session.oidcNonce = nonce;
 			request.session.oidcCodeVerifier = codeVerifier;
 			await saveSession(request);
+			const savedSession = database
+				.prepare("SELECT data FROM sessions WHERE id = ? AND expires_at > ?")
+				.get(request.sessionID, Date.now()) as { data: string } | undefined;
+			const savedSessionData = savedSession
+				? (JSON.parse(savedSession.data) as session.SessionData)
+				: undefined;
+			console.info("OIDC login session was saved.", {
+				sessionRecordFound: Boolean(savedSession),
+				transactionStateSaved: Boolean(
+					savedSessionData?.oidcCodeVerifier && savedSessionData.oidcNonce && savedSessionData.oidcState
+				),
+			});
 
 			const authorizationUrl = oidc.buildAuthorizationUrl(oidcConfiguration, {
 				redirect_uri: redirectUri,
@@ -345,19 +377,26 @@ async function start(): Promise<void> {
 		asyncRoute(async (request, response) => {
 			const { oidcCodeVerifier, oidcNonce, oidcState } = request.session;
 			if (!oidcCodeVerifier || !oidcNonce || !oidcState) {
-				const storedSession = database
-					.prepare("SELECT data FROM sessions WHERE id = ? AND expires_at > ?")
-					.get(request.sessionID, Date.now()) as { data: string } | undefined;
+				const cookieSessionId = presentedSessionId(request);
+				const storedSession = cookieSessionId
+					? (database
+							.prepare("SELECT data, expires_at FROM sessions WHERE id = ?")
+							.get(cookieSessionId) as { data: string; expires_at: number } | undefined)
+					: undefined;
 				const storedSessionData = storedSession
 					? (JSON.parse(storedSession.data) as session.SessionData)
 					: undefined;
 				console.warn("OIDC callback could not resume the sign-in session.", {
-					sessionCookiePresent:
-						request.get("cookie")?.split(";").some(cookie => cookie.trim().startsWith("starbase.sid=")) ??
-						false,
+					sessionCookiePresent: Boolean(cookieSessionId),
+					cookieSessionLoaded: Boolean(cookieSessionId && cookieSessionId === request.sessionID),
 					sessionRecordFound: Boolean(storedSession),
+					sessionRecordExpired: Boolean(storedSession && storedSession.expires_at <= Date.now()),
 					transactionStateFound: Boolean(
-						storedSessionData?.oidcCodeVerifier && storedSessionData.oidcNonce && storedSessionData.oidcState
+						storedSession &&
+							storedSession.expires_at > Date.now() &&
+							storedSessionData?.oidcCodeVerifier &&
+							storedSessionData.oidcNonce &&
+							storedSessionData.oidcState
 					),
 				});
 				response.status(400).send("The sign-in request expired. Please start again.");
