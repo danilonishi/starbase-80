@@ -1,0 +1,90 @@
+import {
+	buildHomepage,
+	createDefaultHomepageSettings,
+	getIdentifiedBaseCategories,
+	HomepageValidationError,
+	normalizeHomepageSettings,
+} from "../../src/shared/homepage";
+import { IServiceCategory } from "../../src/shared/types";
+
+const baseCategories: IServiceCategory[] = [
+	{
+		category: "Tools",
+		services: [
+			{ name: "One", uri: "https://one.example.com" },
+			{ name: "Two", uri: "https://two.example.com" },
+		],
+	},
+	{
+		category: "Media",
+		services: [{ name: "Player", uri: "https://player.example.com" }],
+	},
+];
+
+describe("Personal homepage settings", () => {
+	test("preserves defaults while applying per-user order, hidden links, and custom entries", () => {
+		const settings = createDefaultHomepageSettings(baseCategories);
+		const defaults = getIdentifiedBaseCategories(baseCategories);
+		const tools = defaults.find(category => category.category === "Tools");
+		if (!tools) throw new Error("Tools category fixture was not created.");
+
+		const customCategoryId = "custom-category-123e4567-e89b-12d3-a456-426614174000";
+		const customServiceId = "custom-service-123e4567-e89b-12d3-a456-426614174001";
+		const customCategoryServiceId = "custom-service-123e4567-e89b-12d3-a456-426614174002";
+		settings.categoryOrder.reverse();
+		settings.hiddenDefaultServiceIds.push(tools.services[0].id);
+		settings.customCategories.push({ id: customCategoryId, category: "Personal" });
+		settings.customServices[tools.id] = [
+			{ id: customServiceId, name: "Private link", uri: "https://private.example.com" },
+		];
+		settings.customServices[customCategoryId] = [
+			{ id: customCategoryServiceId, name: "Personal link", uri: "https://personal.example.com" },
+		];
+		settings.serviceOrder[tools.id].reverse();
+		settings.serviceOrder[tools.id].push(customServiceId);
+		settings.serviceOrder[customCategoryId] = [customCategoryServiceId];
+		settings.categoryOrder.push(customCategoryId);
+
+		const homepage = buildHomepage(normalizeHomepageSettings(settings, baseCategories, true), baseCategories);
+
+		expect(homepage.map(category => category.category)).toEqual(["Media", "Tools", "Personal"]);
+		expect(homepage[1].services.map(service => service.name)).toEqual(["Two", "One", "Private link"]);
+		expect(homepage[1].services[1].hidden).toBe(true);
+		expect(homepage[2].isDefault).toBe(false);
+	});
+
+	test("adds new base categories and links without losing saved preferences", () => {
+		const settings = createDefaultHomepageSettings(baseCategories);
+		const nextBase = [
+			...baseCategories,
+			{ category: "New", services: [{ name: "New default", uri: "https://new.example.com" }] },
+		];
+
+		const normalized = normalizeHomepageSettings(settings, nextBase);
+		const homepage = buildHomepage(normalized, nextBase);
+
+		expect(homepage.map(category => category.category)).toEqual(["Tools", "Media", "New"]);
+		expect(normalized.categoryOrder).toEqual(homepage.map(category => category.id));
+		expect(homepage[2].services[0].name).toBe("New default");
+	});
+
+	test("rejects unsafe link URLs and unknown default ids in updates", () => {
+		const settings = createDefaultHomepageSettings(baseCategories);
+		const customCategoryId = "custom-category-123e4567-e89b-12d3-a456-426614174000";
+		settings.customCategories.push({ id: customCategoryId, category: "Personal" });
+		settings.customServices[customCategoryId] = [
+			{
+				id: "custom-service-123e4567-e89b-12d3-a456-426614174001",
+				name: "Unsafe",
+				uri: "javascript:alert(1)",
+			},
+		];
+
+		expect(() => normalizeHomepageSettings(settings, baseCategories, true)).toThrow(HomepageValidationError);
+
+		settings.customServices[customCategoryId][0].uri = "https://safe.example.com";
+		settings.hiddenDefaultServiceIds.push("unknown-default-service");
+		expect(() => normalizeHomepageSettings(settings, baseCategories, true)).toThrow(HomepageValidationError);
+		expect(normalizeHomepageSettings(settings, baseCategories).hiddenDefaultServiceIds).toEqual([]);
+	});
+});

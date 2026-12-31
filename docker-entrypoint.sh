@@ -1,15 +1,22 @@
-#!/bin/sh
+#!/bin/bash
 
-# PID tracking for proper signal handling
 nginx_pid=""
+server_pid=""
 
-# Signal handler for fast shutdown
-cleanup() {
-    echo "Received shutdown signal, stopping nginx..."
-    if [ -n "$nginx_pid" ]; then
+stop_services() {
+    if [ -n "$nginx_pid" ] && kill -0 "$nginx_pid" 2>/dev/null; then
         kill -QUIT "$nginx_pid" 2>/dev/null
-        wait "$nginx_pid" 2>/dev/null
     fi
+    if [ -n "$server_pid" ] && kill -0 "$server_pid" 2>/dev/null; then
+        kill -TERM "$server_pid" 2>/dev/null
+    fi
+    if [ -n "$nginx_pid" ]; then wait "$nginx_pid" 2>/dev/null || true; fi
+    if [ -n "$server_pid" ]; then wait "$server_pid" 2>/dev/null || true; fi
+}
+
+cleanup() {
+    echo "Received shutdown signal, stopping Starbase services..."
+    stop_services
     exit 0
 }
 
@@ -107,10 +114,35 @@ if ! npm run build; then
 	exit 1
 fi
 
-# Start nginx and track its PID
+echo "Starting Starbase application server..."
+node /app/dist/server.js &
+server_pid=$!
+
+attempt=0
+until wget -q -O /dev/null http://127.0.0.1:3000/healthz; do
+    if ! kill -0 "$server_pid" 2>/dev/null; then
+        wait "$server_pid"
+        server_status=$?
+        echo "ERROR: The Starbase application server exited during startup."
+        if [ "$server_status" -eq 0 ]; then server_status=1; fi
+        exit "$server_status"
+    fi
+    attempt=$((attempt + 1))
+    if [ "$attempt" -ge 60 ]; then
+        echo "ERROR: The Starbase application server did not become ready within 60 seconds."
+        stop_services
+        exit 1
+    fi
+    sleep 1
+done
+
 echo "Starting nginx..."
 "$@" &
 nginx_pid=$!
 
-# Wait for nginx to finish, but respond to signals
-wait "$nginx_pid"
+wait -n "$nginx_pid" "$server_pid"
+service_status=$?
+echo "A Starbase service exited unexpectedly."
+stop_services
+if [ "$service_status" -eq 0 ]; then service_status=1; fi
+exit "$service_status"

@@ -9,6 +9,7 @@
 	"type": "commonjs",
 	"scripts": {
 		"build": "tsc && node ./dist/index.js && npm run html && npm run tailwind && npm run css-cache-break",
+		"start": "node ./dist/server.js",
 		"html": "html-minifier --remove-comments --collapse-whitespace --input-dir ./public --output-dir ./public --file-ext html",
 		"tailwind": "npx @tailwindcss/cli -i ./src/tailwind.css -o ./public/main.css --minify",
 		"css-cache-break": "node ./dist/css-cache-break.js",
@@ -18,7 +19,11 @@
 	},
 	"dependencies": {
 		"@types/node": "^26.1.1",
+		"better-sqlite3": "^13.2.0",
+		"express": "^5.3.0",
+		"express-session": "^1.19.0",
 		"html-minifier": "^4.0.0",
+		"openid-client": "^6.9.1",
 		"prettier": "^3.9.5",
 		"prettier-plugin-tailwindcss": "^0.8.1",
 		"tailwindcss": "^4.3.2",
@@ -41,6 +46,13 @@
 		"@swc/jest": "^0.2.39",
 		"@tailwindcss/cli": "^4.3.2",
 		"@types/jest": "^30.0.0",
+		"@types/better-sqlite3": "^9.6.0",
+		"@types/express": "^5.0.6",
+		"@types/express-session": "^1.19.0",
 		"jest": "^30.4.2"
+	},
+	"allowScripts": {
+		"better-sqlite3@13.2.0": true,
+		"@swc/core@1.15.43": true
 	}
 }

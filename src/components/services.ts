@@ -1,4 +1,5 @@
 import { is } from "../shared/is";
+import { escapeHtml } from "../shared/html";
 import { IService } from "../shared/types";
 import { Anchor } from "./anchor";
 import { Icon } from "./icon";
@@ -69,8 +70,8 @@ function Service(props: IServiceProps) {
 					: ``
 			}
 		<div>
-			<h3 class="text-lg mt-1 font-semibold line-clamp-1">${name}</h3>
-			${!is.null(description) ? `<p class="text-sm text-black/50 dark:text-white/50 line-clamp-1">${description}</p>` : ``}
+			<h3 class="text-lg mt-1 font-semibold line-clamp-1">${escapeHtml(name)}</h3>
+			${!is.null(description) ? `<p class="text-sm text-black/50 dark:text-white/50 line-clamp-1">${escapeHtml(description as string)}</p>` : ``}
 		</div>`,
 		})}
 			

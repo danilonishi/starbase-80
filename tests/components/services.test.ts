@@ -362,5 +362,21 @@ describe("Services Component", () => {
 			const result = Services({ services });
 			expect(result).toMatchSnapshot();
 		});
+
+		test("escapes user-provided text before rendering HTML", () => {
+			const result = Services({
+				services: [
+					{
+						name: '<img src=x onerror="alert(1)">',
+						uri: "https://example.com",
+						description: "<script>alert(1)</script>",
+					},
+				],
+			});
+
+			expect(result).toContain("&lt;img src=x onerror=&quot;alert(1)&quot;&gt;");
+			expect(result).toContain("&lt;script&gt;alert(1)&lt;/script&gt;");
+			expect(result).not.toContain('<img src=x onerror="alert(1)">');
+		});
 	});
 });

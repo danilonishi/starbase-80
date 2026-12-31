@@ -1,19 +1,18 @@
 import { Header } from "../components/header";
 import { ServiceCatalogList } from "../components/service-catalogs";
-import userServicesOld from "../config.json";
-import userServices from "../config/config.json";
-import { is } from "../shared/is";
+import { getBaseCategories } from "../shared/homepage";
 import { IServiceCategory } from "../shared/types";
 import { SHOWHEADER, SHOWHEADERLINE, SHOWHEADERTOP } from "../variables";
 
 interface IProps {
 	title?: string;
 	icon?: string;
+	categories?: IServiceCategory[];
 }
 
 export const IndexPage = function (props: IProps): string {
-	const { icon, title } = props;
-	const myServices = (is.null(userServicesOld) ? userServices : userServicesOld) as IServiceCategory[];
+	const { icon, title, categories } = props;
+	const myServices = categories ?? getBaseCategories();
 
 	let headerClassName = "p-4";
 

@@ -309,7 +309,7 @@ exports[`ServiceCatalogList Component Complex scenarios should render category w
 			<a href="https://service3.example.com" target="_blank" rel="noopener noreferrer" title="" class="flex gap-4">
 				<span class="shrink-0 flex"><span class="flex items-center justify-center overflow-hidden bg-contain w-16 h-16 rounded-2xl border border-black/5 shadow-sm" style="">
 				<img
-					src=https://cdn.jsdelivr.net/gh/walkxcode/dashboard-icons/png/nextcloud.png
+					src="https://cdn.jsdelivr.net/gh/walkxcode/dashboard-icons/png/nextcloud.png"
 					alt=""
 					class="w-14 h-14 object-contain"
 				/>
@@ -328,7 +328,7 @@ exports[`ServiceCatalogList Component Complex scenarios should render category w
 		<a href="https://service4.example.com" title="" class="flex gap-4">
 			<span class="shrink-0 flex"><span class="flex items-center justify-center overflow-hidden bg-contain w-16 h-16 rounded-2xl border border-black/5 shadow-sm" style="">
 				<img
-					src=https://cdn.jsdelivr.net/gh/selfhst/icons/png/jellyfin.png
+					src="https://cdn.jsdelivr.net/gh/selfhst/icons/png/jellyfin.png"
 					alt=""
 					class="w-14 h-14 object-contain"
 				/>
@@ -382,7 +382,7 @@ exports[`ServiceCatalogList Component Complex scenarios should render category w
 			<a href="https://service7.example.com" target="_blank" rel="noopener noreferrer" title="" class="flex gap-4">
 				<span class="shrink-0 flex"><span class="flex items-center justify-center overflow-hidden bg-contain w-16 h-16 rounded-2xl border border-black/5 shadow-sm" style="">
 				<img
-					src=https://cdn.jsdelivr.net/gh/walkxcode/dashboard-icons/png/nextcloud.png
+					src="https://cdn.jsdelivr.net/gh/walkxcode/dashboard-icons/png/nextcloud.png"
 					alt=""
 					class="w-14 h-14 object-contain"
 				/>
@@ -401,7 +401,7 @@ exports[`ServiceCatalogList Component Complex scenarios should render category w
 		<a href="https://service8.example.com" title="" class="flex gap-4">
 			<span class="shrink-0 flex"><span class="flex items-center justify-center overflow-hidden bg-contain w-16 h-16 rounded-2xl border border-black/5 shadow-sm" style="">
 				<img
-					src=https://cdn.jsdelivr.net/gh/selfhst/icons/png/jellyfin.png
+					src="https://cdn.jsdelivr.net/gh/selfhst/icons/png/jellyfin.png"
 					alt=""
 					class="w-14 h-14 object-contain"
 				/>
@@ -476,7 +476,7 @@ exports[`ServiceCatalogList Component Complex scenarios should render multiple c
 		<a href="https://git.example.com" title="" class="flex gap-4">
 			<span class="shrink-0 flex"><span class="flex items-center justify-center overflow-hidden bg-contain w-16 h-16 rounded-2xl border border-black/5 shadow-sm" style="">
 				<img
-					src=https://cdn.jsdelivr.net/gh/walkxcode/dashboard-icons/png/gitlab.png
+					src="https://cdn.jsdelivr.net/gh/walkxcode/dashboard-icons/png/gitlab.png"
 					alt=""
 					class="w-14 h-14 object-contain"
 				/>
@@ -504,7 +504,7 @@ exports[`ServiceCatalogList Component Complex scenarios should render multiple c
 			<a href="https://media.example.com" target="_blank" rel="noopener noreferrer" title="" class="flex gap-4">
 				<span class="shrink-0 flex"><span class="flex items-center justify-center overflow-hidden bg-contain w-16 h-16" style="">
 				<img
-					src=https://cdn.jsdelivr.net/gh/selfhst/icons/png/jellyfin.png
+					src="https://cdn.jsdelivr.net/gh/selfhst/icons/png/jellyfin.png"
 					alt=""
 					class="w-16 h-16 object-contain"
 				/>
@@ -635,7 +635,7 @@ exports[`ServiceCatalogList Component Edge cases should handle categories with s
 		<ul>
 			
 		<li class="mt-12 first:mt-0 xl:first:mt-6">
-			<h2 class="dark:text-slate-200 text-2xl text-slate-600 font-light py-2 px-4">Category™ & Co. - "Special" <Characters></h2>
+			<h2 class="dark:text-slate-200 text-2xl text-slate-600 font-light py-2 px-4">Category™ &amp; Co. - &quot;Special&quot; &lt;Characters&gt;</h2>
 			
 		<ul class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-1 lg:gap-2 lg:gap-y-4">
 			
@@ -644,8 +644,8 @@ exports[`ServiceCatalogList Component Edge cases should handle categories with s
 			<a href="https://service1.example.com" target="_blank" rel="noopener noreferrer" title="" class="flex gap-4">
 				<span class="shrink-0 flex"><span class="flex items-center justify-center overflow-hidden bg-contain w-16 h-16 rounded-2xl border border-black/5 shadow-sm" style=""><img src="/icons/service1.png" alt="" class="w-16 h-16 object-contain" /></span></span>
 		<div>
-			<h3 class="text-lg mt-1 font-semibold line-clamp-1">Service™ & Co.</h3>
-			<p class="text-sm text-black/50 dark:text-white/50 line-clamp-1">Description for Service™ & Co.</p>
+			<h3 class="text-lg mt-1 font-semibold line-clamp-1">Service™ &amp; Co.</h3>
+			<p class="text-sm text-black/50 dark:text-white/50 line-clamp-1">Description for Service™ &amp; Co.</p>
 		</div>
 			</a>
 		

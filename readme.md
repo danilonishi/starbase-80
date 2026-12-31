@@ -37,44 +37,94 @@ Inspired by [Ben Phelps' Homepage](https://gethomepage.dev/) and [Umbrel](https:
 ```yaml
 services:
     starbase80:
-        image: jordanroher/starbase-80
-        ports:
-            - 80:4173
+        build: .
+        image: starbase-80:local
+        env_file: .env
         environment:
-            - TITLE=Starbase 80
-            - LOGO=/starbase80.jpg
+            SQLITE_PATH: /data/starbase.sqlite
+            TITLE: Starbase 80
+            LOGO: /starbase80.jpg
         volumes:
-            - ./config.json:/app/src/config/config.json
+            - ${CONFIG_FILE:-./src/config/config.json}:/app/src/config/config.json:ro
             - ./public/favicon.ico:/app/public/favicon.ico
             - ./public/logo.png:/app/public/logo.png
             - ./public/icons:/app/public/icons
+            - starbase80-data:/data
+        networks:
+            - nextcloud-aio
+
+volumes:
+    starbase80-data:
+
+networks:
+    nextcloud-aio:
+        external: true
 ```
+
+The existing GitHub Actions workflow runs tests and builds multi-platform images on pushes to `main` or manual dispatch, publishing versioned and `latest` tags to GHCR.
+
+Copy `.env.example` to `.env`, set the OIDC values below, and keep `.env` private. The file is ignored by Git.
+Set `CONFIG_FILE` to the base JSON you want mounted into the container; it defaults to the repository's example config.
+
+Pull requests to `main` run tests and build the multi-platform Docker image without publishing it. The existing `main` workflow publishes versioned and `latest` images to GHCR on pushes to `main`.
+
+## Authelia OIDC and per-user homepages
+
+Starbase requires an Authelia OpenID Connect client. Register a confidential client with:
+
+- Authorization Code flow and PKCE using `S256`
+- Redirect URI: `<PUBLIC_URL>/auth/callback`
+- Scopes: `openid`, `profile`, and `email`
+- Token endpoint authentication: `client_secret_basic`
+
+For the Authelia client configuration, use `public: false`, enable the `authorization_code` grant and `code` response type, and set `require_pkce: true` with `pkce_challenge_method: S256`. Store Authelia's generated client secret in `.env`; keep only its required hashed form in Authelia's configuration.
+
+Set these variables in `.env`:
+
+| Variable             | Required | Notes                                                                                    |
+| -------------------- | -------- | ---------------------------------------------------------------------------------------- |
+| `PUBLIC_URL`         | Yes      | The public HTTPS origin, for example `https://home.example.com`, without a trailing path |
+| `OIDC_ISSUER`        | Yes      | The issuer URL advertised by Authelia's OpenID Connect discovery document                |
+| `OIDC_CLIENT_ID`     | Yes      | The registered Authelia client ID                                                        |
+| `OIDC_CLIENT_SECRET` | Yes      | The registered client secret; do not commit it                                           |
+| `SESSION_SECRET`     | Yes      | At least 32 random characters used to sign the Starbase session cookie                   |
+| `SQLITE_PATH`        | No       | Defaults to `/data/starbase.sqlite`; keep this inside the persistent `/data` volume      |
+| `COOKIE_SECURE`      | No       | Defaults to secure cookies; production cannot disable this                               |
+
+The page and its homepage data are protected by Starbase's own OIDC session, even when the reverse proxy also uses Authelia forward authentication. Do not rely on identity headers as authentication. Keep Starbase on the private Caddy Docker network and do not publish its container port on the host.
+
+Each user's settings are keyed by the stable OIDC subject claim and stored in the SQLite database. The base `config.json` remains administrator-managed: users can reorder default categories and links, hide default links, and add/remove their own categories and links. New base entries appear automatically without overwriting personal organization. Changes are saved on the server and follow the user across devices.
+
+Use **Edit homepage** to manage the layout. For icons, enter a `selfhst-` icon name (the dialog links to the selfh.st catalog and previews the result), or upload a PNG up to 2 MB and 2048×2048 pixels. Uploaded icons are stored in the user's database and are only served to that user.
+
+The named `starbase80-data` volume contains sessions, homepage settings, and uploaded icons. Back up the volume before upgrades. Use a SQLite-aware backup while the service is running, or stop the container before copying the database and its SQLite sidecar files.
 
 ## Environment variables
 
-| Variable                 | Required | Default                | Notes                                                                                                                            |
-| ------------------------ | -------- | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| TITLE                    | True     | My Website             | Set to TITLE= to hide the title                                                                                                  |
-| LOGO                     | True     | /logo.png              | Set to LOGO= to hide the logo                                                                                                    |
-| HEADER                   |          | true                   | Set to false to hide the title and logo                                                                                          |
-| HEADERLINE               |          | true                   | Set to false to turn off the header border line                                                                                  |
-| CATEGORIES               |          | normal                 | Set to "small" for smaller, uppercase category labels                                                                            |
+| Variable                 | Required | Default                | Notes                                                                                                                                                                                                  |
+| ------------------------ | -------- | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| TITLE                    | True     | My Website             | Set to TITLE= to hide the title                                                                                                                                                                        |
+| LOGO                     | True     | /logo.png              | Set to LOGO= to hide the logo                                                                                                                                                                          |
+| HEADER                   |          | true                   | Set to false to hide the title and logo                                                                                                                                                                |
+| HEADERLINE               |          | true                   | Set to false to turn off the header border line                                                                                                                                                        |
+| CATEGORIES               |          | normal                 | Set to "small" for smaller, uppercase category labels                                                                                                                                                  |
 | BGCOLOR                  |          | theme(colors.slate.50) | Page background color in light mode. Accepts a hex color (e.g. `#f8fafc`) or a Tailwind color as `var(--color-slate-50)`. Legacy `theme(colors.slate.50)` syntax is still accepted and auto-converted. |
-| BGCOLORDARK              |          | theme(colors.gray.950) | Page background color in dark mode. Accepts a hex color or a Tailwind color as `var(--color-gray-950)`. Legacy `theme(colors.gray.950)` syntax is still accepted and auto-converted.                    |
-| CATEGORYBUBBLECOLORLIGHT |          | theme(colors.white)    | Background color for category bubbles (if enabled) in light mode. Accepts a hex color or a Tailwind color as `var(--color-white)`. Legacy `theme(colors.white)` syntax is still accepted.               |
-| CATEGORYBUBBLECOLORDARK  |          | theme(colors.black)    | Background color for category bubbles (if enabled) in dark mode. Accepts a hex color or a Tailwind color as `var(--color-black)`. Legacy `theme(colors.black)` syntax is still accepted.                |
-| NEWWINDOW                |          | true                   | Set to false to not have links open in a new window                                                                              |
-| THEME                    |          | auto                   | Set to "auto", "light", or "dark" to force a display mode (e.g. dark mode)                                                       |
-| HOVER                    |          | none                   | Set to "underline" for an underline effect on titles when hovering/focusing on that service                                      |
+| BGCOLORDARK              |          | theme(colors.gray.950) | Page background color in dark mode. Accepts a hex color or a Tailwind color as `var(--color-gray-950)`. Legacy `theme(colors.gray.950)` syntax is still accepted and auto-converted.                   |
+| CATEGORYBUBBLECOLORLIGHT |          | theme(colors.white)    | Background color for category bubbles (if enabled) in light mode. Accepts a hex color or a Tailwind color as `var(--color-white)`. Legacy `theme(colors.white)` syntax is still accepted.              |
+| CATEGORYBUBBLECOLORDARK  |          | theme(colors.black)    | Background color for category bubbles (if enabled) in dark mode. Accepts a hex color or a Tailwind color as `var(--color-black)`. Legacy `theme(colors.black)` syntax is still accepted.               |
+| NEWWINDOW                |          | true                   | Set to false to not have links open in a new window                                                                                                                                                    |
+| THEME                    |          | auto                   | Set to "auto", "light", or "dark" to force a display mode (e.g. dark mode)                                                                                                                             |
+| HOVER                    |          | none                   | Set to "underline" for an underline effect on titles when hovering/focusing on that service                                                                                                            |
 
 ## Volumes (bind mounts)
 
 | Path                        | Required | Notes                                                                         |
 | --------------------------- | -------- | ----------------------------------------------------------------------------- |
-| /app/src/config/config.json | true     | Configuration with list of sites and links                                    |
+| /app/src/config/config.json |          | Base configuration with the administrator-provided categories and links       |
 | /app/public/favicon.ico     |          | Website favicon                                                               |
 | /app/public/logo.png        |          | Logo in the header                                                            |
 | /app/public/icons           |          | Or wherever you want to put them, JSON icon paths are relative to /app/public |
+| /data                       | true     | Persistent SQLite database, sessions, and uploaded icons                      |
 
 # Configuration
 
@@ -150,11 +200,11 @@ services:
 | ----------------- | ------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | name              |         | true     | Title of service                                                                                                                                                                                                                                              |
 | uri               |         | true     | Hyperlink to resource                                                                                                                                                                                                                                         |
-| hidden            | false   |          | If `true`, the service is skipped entirely instead of being rendered. Handy for temporarily disabling a service without deleting it.                                                                                                                        |
+| hidden            | false   |          | If `true`, the service is skipped entirely instead of being rendered. Handy for temporarily disabling a service without deleting it.                                                                                                                          |
 | description       |         |          | 2-3 words which appear below the title                                                                                                                                                                                                                        |
 | icon              |         |          | Relative URI, absolute URI, service name ([Dashboard icon](https://github.com/walkxcode/dashboard-icons)), `mdi-` service name ([Material Design icon](https://icon-sets.iconify.design/mdi/)), `selfhst-` icon name [selfh.st icon](https://selfh.st/icons/) |
 | iconLight         |         |          | Overrides `icon` when the page is displayed in light mode. Falls back to `icon` if not set.                                                                                                                                                                   |
-| iconDark          |         |          | Overrides `icon` when the page is displayed in dark mode. Falls back to `icon` if not set.                                                                                                                                                                     |
+| iconDark          |         |          | Overrides `icon` when the page is displayed in dark mode. Falls back to `icon` if not set.                                                                                                                                                                    |
 | iconBG            |         |          | Background color for icons. Hex code or [Tailwind color](https://tailwindcss.com/docs/background-color) (do not prefix with `bg-`).                                                                                                                           |
 | iconColor         |         |          | Only used as the fill color for Material Design icons. Hex code or [Tailwind color](https://tailwindcss.com/docs/background-color) (do not prefix with `bg-`).                                                                                                |
 | iconBubble        | true    |          | If `false` the bubble and shadow are removed from the icon                                                                                                                                                                                                    |

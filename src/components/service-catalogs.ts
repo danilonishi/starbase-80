@@ -1,4 +1,5 @@
 import { is } from "../shared/is";
+import { escapeHtml } from "../shared/html";
 import { IServiceCategory } from "../shared/types";
 import { CATEGORIES } from "../variables";
 import { Services } from "./services";
@@ -52,7 +53,7 @@ const ServiceCatalog = function (props: ICatalogProps) {
 
 	return `
 		<li class="${liClassName}">
-			<h2 class="${categoryClassName}">${category.category}</h2>
+			<h2 class="${categoryClassName}">${escapeHtml(category.category)}</h2>
 			${Services({ services: category.services, categoryBubblePadding: category.iconBubblePadding })}
 		</li>
 	`;

@@ -159,7 +159,7 @@ exports[`Icon Component With icon variations should render with HTTP URL icon 1`
 exports[`Icon Component With icon variations should render with dashboard icon 1`] = `
 "<span class="flex items-center justify-center overflow-hidden bg-contain w-16 h-16 rounded-2xl border border-black/5 shadow-sm" style="">
 				<img
-					src=https://cdn.jsdelivr.net/gh/walkxcode/dashboard-icons/png/nextcloud.png
+					src="https://cdn.jsdelivr.net/gh/walkxcode/dashboard-icons/png/nextcloud.png"
 					alt=""
 					class="w-16 h-16 object-contain"
 				/>
@@ -184,7 +184,7 @@ exports[`Icon Component With icon variations should render with material design 
 exports[`Icon Component With icon variations should render with selfhst icon 1`] = `
 "<span class="flex items-center justify-center overflow-hidden bg-contain w-16 h-16 rounded-2xl border border-black/5 shadow-sm" style="">
 				<img
-					src=https://cdn.jsdelivr.net/gh/selfhst/icons/png/jellyfin.png
+					src="https://cdn.jsdelivr.net/gh/selfhst/icons/png/jellyfin.png"
 					alt=""
 					class="w-16 h-16 object-contain"
 				/>

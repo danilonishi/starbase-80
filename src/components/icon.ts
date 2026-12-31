@@ -1,4 +1,5 @@
 import { is } from "../shared/is";
+import { escapeHtml } from "../shared/html";
 import { IconAspect } from "../shared/types";
 import { THEME } from "../variables";
 import { Anchor } from "./anchor";
@@ -286,12 +287,12 @@ function IconBase(props: IIconBaseProps) {
 		case IconType.uri:
 			return `<span class="${bubbleClassName}" style="${unwrapStyles(
 				bubbleStyle
-			)}"><img src="${icon}" alt="" class="${iconItselfWidthHeightClassName || ""}" /></span>`;
+			)}"><img src="${escapeHtml(icon)}" alt="" class="${iconItselfWidthHeightClassName || ""}" /></span>`;
 		case IconType.dashboard:
 			icon = icon.replace(".png", "").replace(".jpg", "").replace(".svg", "");
 			return `<span class="${bubbleClassName}" style="${unwrapStyles(bubbleStyle)}">
 				<img
-					src=${`https://cdn.jsdelivr.net/gh/walkxcode/dashboard-icons/png/${icon}.png`}
+					src="${escapeHtml(`https://cdn.jsdelivr.net/gh/walkxcode/dashboard-icons/png/${icon}.png`)}"
 					alt=""
 					class="${iconItselfWidthHeightClassName || ""}"
 				/>
@@ -300,7 +301,7 @@ function IconBase(props: IIconBaseProps) {
 			icon = icon.replace("selfhst-", "").replace(".png", "").replace(".svg", "");
 			return `<span class="${bubbleClassName}" style="${unwrapStyles(bubbleStyle)}">
 				<img
-					src=${`https://cdn.jsdelivr.net/gh/selfhst/icons/png/${icon}.png`}
+					src="${escapeHtml(`https://cdn.jsdelivr.net/gh/selfhst/icons/png/${icon}.png`)}"
 					alt=""
 					class="${iconItselfWidthHeightClassName || ""}"
 				/>
