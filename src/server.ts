@@ -43,6 +43,7 @@ interface IOpenIdClient {
 
 const publicDirectory = path.join(__dirname, "../public");
 const pageTemplatePath = path.join(__dirname, "../index.html");
+const sessionCookieName = "starbase80.sid";
 const sessionMaxAgeMs = 8 * 60 * 60 * 1000;
 const iconMaxBytes = 2 * 1024 * 1024;
 
@@ -148,12 +149,12 @@ function presentedSessionId(request: Request): string | undefined {
 		.get("cookie")
 		?.split(";")
 		.map(value => value.trim())
-		.find(value => value.startsWith("starbase.sid="));
+		.find(value => value.startsWith(`${sessionCookieName}=`));
 	if (!cookie) return undefined;
 
 	let value: string;
 	try {
-		value = decodeURIComponent(cookie.slice("starbase.sid=".length));
+		value = decodeURIComponent(cookie.slice(`${sessionCookieName}=`.length));
 	} catch {
 		return undefined;
 	}
@@ -313,7 +314,7 @@ async function start(): Promise<void> {
 	});
 	app.use(
 		session({
-			name: "starbase.sid",
+			name: sessionCookieName,
 			secret: sessionSecret,
 			store: new SqliteSessionStore(database),
 			resave: false,
