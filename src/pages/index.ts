@@ -53,6 +53,7 @@ export const IndexPage = function (props: IProps): string {
 						? `
 					<div class="${headerClassName}">
 					${Header({ icon, title, userName })}
+					${userName ? `<div data-homepage-toolbar class="mt-4"></div>` : ``}
 					</div>
 				`
 						: ``

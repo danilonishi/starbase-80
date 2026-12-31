@@ -32,12 +32,14 @@
 		let imageUrl = "";
 		let materialIcon = "";
 		if (value.startsWith("selfhst-")) {
-			imageUrl = `https://cdn.jsdelivr.net/gh/selfhst/icons/png/${encodeURIComponent(value.slice(8).replace(/\.svg$|\.png$/i, ""))}.png`;
+			const iconName = value.slice(8).replace(/\.(svg|png)$/i, "");
+			imageUrl = `https://cdn.jsdelivr.net/gh/selfhst/icons/png/${encodeURIComponent(iconName)}.png`;
 		} else if (value.startsWith("mdi-")) {
-			materialIcon = value.slice(4);
+			materialIcon = value.slice(4).replace(/\.svg$/i, "");
 		} else if (/^[a-z0-9][a-z0-9._-]*$/i.test(value)) {
-			imageUrl = `https://cdn.jsdelivr.net/gh/walkxcode/dashboard-icons/png/${encodeURIComponent(value.replace(/\.svg$|\.png$|\.jpg$/i, ""))}.png`;
-		} else if (value.startsWith("/api/icons/") || value.startsWith("/icons/") || value.startsWith("https://")) {
+			const iconName = value.replace(/\.(svg|png|jpg)$/i, "");
+			imageUrl = `https://cdn.jsdelivr.net/gh/walkxcode/dashboard-icons/png/${encodeURIComponent(iconName)}.png`;
+		} else if (value.startsWith("http") || value.startsWith("/")) {
 			imageUrl = value;
 		}
 		return { imageUrl, materialIcon };
@@ -49,8 +51,10 @@
 		const fileInput = form.elements.iconFile;
 		const preview = dialog.querySelector("[data-icon-preview]");
 		let objectUrl;
+		let previewVersion = 0;
 
 		const update = () => {
+			const currentVersion = ++previewVersion;
 			if (objectUrl) {
 				URL.revokeObjectURL(objectUrl);
 				objectUrl = undefined;
@@ -61,7 +65,7 @@
 			const imageUrl = file ? (objectUrl = URL.createObjectURL(file)) : iconUrl;
 
 			preview.replaceChildren();
-			if (materialIcon) {
+			if (materialIcon && !file) {
 				const icon = createElement("span", "h-16 w-16 bg-slate-800 dark:bg-slate-100");
 				const maskUrl = `url(https://cdn.jsdelivr.net/npm/@mdi/svg@latest/svg/${encodeURIComponent(materialIcon)}.svg)`;
 				icon.style.mask = `${maskUrl} center / contain no-repeat`;
@@ -72,7 +76,9 @@
 				image.alt = "Icon preview";
 				image.src = imageUrl;
 				image.onerror = () => {
-					preview.textContent = "Icon preview unavailable.";
+					if (currentVersion === previewVersion && image.isConnected) {
+						preview.textContent = "Icon preview unavailable.";
+					}
 				};
 				preview.append(image);
 			}
@@ -100,7 +106,7 @@
 				"rounded-lg border border-slate-300 px-3 py-2 text-sm hover:bg-slate-50 dark:border-slate-600 dark:hover:bg-slate-800";
 			const toolbar = createElement(
 				"div",
-				"fixed right-4 top-4 z-40 flex w-44 flex-col gap-2 rounded-xl border border-slate-200 bg-white/95 p-3 shadow-lg dark:border-slate-700 dark:bg-gray-900/95"
+				"mx-auto flex w-full max-w-xs flex-col gap-2 rounded-xl border border-slate-200 bg-white/95 p-3 shadow-lg dark:border-slate-700 dark:bg-gray-900/95"
 			);
 			const editButton = createElement(
 				"button",
@@ -126,7 +132,12 @@
 			editError.setAttribute("role", "alert");
 			controls.append(addCategoryButton, addLinkButton, saveButton, cancelButton, editError);
 			toolbar.append(editButton, controls);
-			document.body.append(toolbar);
+			const toolbarHost = document.querySelector("[data-homepage-toolbar]");
+			if (toolbarHost) {
+				toolbarHost.append(toolbar);
+			} else {
+				catalog.before(toolbar);
+			}
 
 			const categoryDialog = document.createElement("dialog");
 			categoryDialog.className =
@@ -148,7 +159,7 @@
 			linkDialog.innerHTML = `
 				<form class="space-y-4 p-6">
 					<h2 class="text-xl font-semibold">Add a link</h2>
-					<label class="block text-sm font-medium">Category<select name="categoryId" required class="mt-1 w-full rounded-lg border border-slate-300 bg-transparent p-2 dark:border-slate-600"></select></label>
+					<label class="block text-sm font-medium">Category<select name="categoryId" required class="mt-1 w-full rounded-lg border border-slate-300 bg-white p-2 text-slate-900 dark:border-slate-600 dark:bg-gray-800 dark:text-slate-100"></select></label>
 					<label class="block text-sm font-medium">Name<input name="name" required maxlength="120" class="mt-1 w-full rounded-lg border border-slate-300 bg-transparent p-2 dark:border-slate-600"></label>
 					<label class="block text-sm font-medium">URL<input name="uri" type="url" required maxlength="2048" placeholder="https://" class="mt-1 w-full rounded-lg border border-slate-300 bg-transparent p-2 dark:border-slate-600"></label>
 					<label class="block text-sm font-medium">Description (optional)<input name="description" maxlength="280" class="mt-1 w-full rounded-lg border border-slate-300 bg-transparent p-2 dark:border-slate-600"></label>
@@ -168,6 +179,8 @@
 			let editing = false;
 			let draggedItem;
 			let dropTarget;
+			let suppressNextClick = false;
+			const removedCustomServiceIds = new Set();
 
 			const getCategory = categoryId => model.categories.find(category => category.id === categoryId);
 			const getOrderedCategories = () =>
@@ -273,13 +286,25 @@
 					} else {
 						removeButton?.remove();
 					}
+					const categoryActions = ensureMobileCategoryActions(categoryElement);
+					categoryActions.classList.toggle("hidden", !editing);
+					categoryActions.classList.toggle("flex", editing);
+					const categoryIndex = settings.categoryOrder.indexOf(categoryElement.dataset.categoryId);
+					categoryActions.querySelector("[data-move-category-up]").disabled = categoryIndex <= 0;
+					categoryActions.querySelector("[data-move-category-down]").disabled =
+						categoryIndex < 0 || categoryIndex >= settings.categoryOrder.length - 1;
 
 					for (const serviceElement of categoryElement.querySelectorAll("[data-service-id]")) {
 						serviceElement.draggable = editing;
 						serviceElement.classList.toggle("cursor-grab", editing);
 						serviceElement.title = editing ? "Drag this link to reorder or move it" : "";
+						const itemActions = ensureMobileServiceActions(serviceElement);
+						itemActions.classList.toggle("hidden", !editing);
+						itemActions.classList.toggle("flex", editing);
+						updateMobileServiceActions(serviceElement, itemActions);
 					}
 				}
+				updateServicePresentation();
 			};
 
 			const removeCategory = categoryId => {
@@ -323,6 +348,7 @@
 				settings.categoryOrder = settings.categoryOrder.filter(id => id !== categoryId);
 				model.categories = model.categories.filter(item => item.id !== categoryId);
 				categoryElement.remove();
+				setEditingState();
 			};
 
 			const moveService = (serviceId, sourceCategoryId, targetCategoryId, targetServiceId) => {
@@ -337,11 +363,18 @@
 				if (!sourceOrder || !targetOrder) throw new Error("The category link order could not be found.");
 				const sourceIndex = sourceOrder.indexOf(serviceId);
 				if (sourceIndex < 0) throw new Error("The link order could not be found.");
+				const targetIndex = targetServiceId ? targetOrder.indexOf(targetServiceId) : targetOrder.length;
+				if (targetIndex < 0) throw new Error("The drop target could not be found in its category.");
+				const customServices = settings.customServices[sourceCategoryId] || [];
+				const customServiceIndex = service.isDefault
+					? -1
+					: customServices.findIndex(item => item.id === serviceId);
+				if (sourceCategoryId !== targetCategoryId && !service.isDefault && customServiceIndex < 0) {
+					throw new Error("The custom link could not be found.");
+				}
 
 				sourceOrder.splice(sourceIndex, 1);
-				const insertIndex = targetServiceId ? targetOrder.indexOf(targetServiceId) : targetOrder.length;
-				if (insertIndex < 0) throw new Error("The drop target could not be found in its category.");
-				targetOrder.splice(insertIndex, 0, serviceId);
+				targetOrder.splice(targetIndex, 0, serviceId);
 				settings.serviceOrder[sourceCategoryId] = sourceOrder;
 				settings.serviceOrder[targetCategoryId] = targetOrder;
 
@@ -353,16 +386,190 @@
 							settings.defaultServiceCategories[service.id] = targetCategoryId;
 						}
 					} else {
-						const customServiceIndex = (settings.customServices[sourceCategoryId] || []).findIndex(
-							item => item.id === serviceId
-						);
-						if (customServiceIndex < 0) throw new Error("The custom link could not be found.");
 						const [customService] = settings.customServices[sourceCategoryId].splice(customServiceIndex, 1);
 						settings.customServices[targetCategoryId] ||= [];
 						settings.customServices[targetCategoryId].push(customService);
 					}
 					sourceCategory.services.splice(serviceIndex, 1);
 					targetCategory.services.push(service);
+				}
+			};
+
+			const moveCategory = (categoryId, targetCategoryId) => {
+				const sourceIndex = settings.categoryOrder.indexOf(categoryId);
+				const targetIndex = settings.categoryOrder.indexOf(targetCategoryId);
+				if (sourceIndex < 0 || targetIndex < 0) throw new Error("The category order could not be found.");
+				if (sourceIndex === targetIndex) return;
+				settings.categoryOrder.splice(sourceIndex, 1);
+				settings.categoryOrder.splice(targetIndex, 0, categoryId);
+				syncCategoryDom();
+				setEditingState();
+			};
+
+			const syncCategoryDom = () => {
+				for (const categoryId of settings.categoryOrder) {
+					const categoryElement = catalog.querySelector(`[data-category-id="${CSS.escape(categoryId)}"]`);
+					if (!categoryElement) throw new Error("A category in the saved order is missing.");
+					catalog.append(categoryElement);
+				}
+			};
+
+			const syncServiceDom = categoryId => {
+				const categoryElement = catalog.querySelector(`[data-category-id="${CSS.escape(categoryId)}"]`);
+				const grid = categoryElement?.querySelector(":scope > ul");
+				if (!grid) throw new Error("The category link list is missing.");
+				for (const serviceId of settings.serviceOrder[categoryId] || []) {
+					const serviceElement = [...grid.children].find(element => element.dataset.serviceId === serviceId);
+					if (serviceElement) grid.append(serviceElement);
+				}
+			};
+
+			const createMoveButton = (text, label) => {
+				const button = createElement(
+					"button",
+					"rounded-lg border border-slate-300 px-2 py-1 text-sm hover:bg-slate-50 dark:border-slate-600 dark:hover:bg-slate-800",
+					text
+				);
+				button.type = "button";
+				button.dataset.itemAction = "";
+				button.setAttribute("aria-label", label);
+				return button;
+			};
+
+			const moveServiceByStep = (serviceElement, direction) => {
+				const grid = serviceElement.parentElement;
+				const items = [...grid.children].filter(element => element.hasAttribute("data-service-id"));
+				const index = items.indexOf(serviceElement);
+				const target = items[index + direction];
+				if (!target) return;
+				const categoryId = serviceElement.closest("[data-category-id]")?.dataset.categoryId;
+				if (!categoryId) throw new Error("The link category could not be found.");
+				moveService(serviceElement.dataset.serviceId, categoryId, categoryId, target.dataset.serviceId);
+				syncServiceDom(categoryId);
+				setEditingState();
+			};
+
+			const ensureMobileCategoryActions = categoryElement => {
+				let actions = categoryElement.querySelector("[data-mobile-category-actions]");
+				if (actions) return actions;
+				actions = createElement("div", "hidden sm:hidden items-center gap-2 px-4 pb-2");
+				actions.setAttribute("data-mobile-category-actions", "");
+				const categoryId = categoryElement.dataset.categoryId;
+				const up = createMoveButton("↑", "Move category up");
+				up.dataset.moveCategoryUp = "";
+				up.addEventListener("click", () => {
+					const index = settings.categoryOrder.indexOf(categoryId);
+					if (index <= 0) return;
+					try {
+						moveCategory(categoryId, settings.categoryOrder[index - 1]);
+					} catch (error) {
+						showError(editError, error);
+					}
+				});
+				const down = createMoveButton("↓", "Move category down");
+				down.dataset.moveCategoryDown = "";
+				down.addEventListener("click", () => {
+					const index = settings.categoryOrder.indexOf(categoryId);
+					if (index >= 0 && index < settings.categoryOrder.length - 1) {
+						try {
+							moveCategory(categoryId, settings.categoryOrder[index + 1]);
+						} catch (error) {
+							showError(editError, error);
+						}
+					}
+				});
+				actions.append(up, down);
+				const heading = categoryElement.querySelector(":scope > h2");
+				if (!heading) throw new Error("The category heading is missing.");
+				heading.after(actions);
+				return actions;
+			};
+
+			const ensureMobileServiceActions = serviceElement => {
+				let actions = serviceElement.querySelector("[data-mobile-service-actions]");
+				if (actions) return actions;
+				actions = createElement("div", "hidden sm:hidden flex-wrap items-center gap-2 pt-2");
+				actions.setAttribute("data-mobile-service-actions", "");
+				const up = createMoveButton("↑", "Move link up");
+				up.dataset.moveServiceUp = "";
+				up.addEventListener("click", () => {
+					try {
+						moveServiceByStep(serviceElement, -1);
+					} catch (error) {
+						showError(editError, error);
+					}
+				});
+				const down = createMoveButton("↓", "Move link down");
+				down.dataset.moveServiceDown = "";
+				down.addEventListener("click", () => {
+					try {
+						moveServiceByStep(serviceElement, 1);
+					} catch (error) {
+						showError(editError, error);
+					}
+				});
+				const categorySelect = createElement(
+					"select",
+					"max-w-40 rounded-lg border border-slate-300 bg-white px-2 py-1 text-sm text-slate-900 dark:border-slate-600 dark:bg-gray-800 dark:text-slate-100"
+				);
+				categorySelect.dataset.itemAction = "";
+				categorySelect.setAttribute("aria-label", "Move link to category");
+				categorySelect.addEventListener("change", () => {
+					const sourceCategoryId = serviceElement.closest("[data-category-id]")?.dataset.categoryId;
+					const targetCategoryId = categorySelect.value;
+					if (!sourceCategoryId || sourceCategoryId === targetCategoryId) return;
+					try {
+						const targetCategoryElement = catalog.querySelector(
+							`[data-category-id="${CSS.escape(targetCategoryId)}"]`
+						);
+						const targetGrid = targetCategoryElement?.querySelector(":scope > ul");
+						if (!targetGrid) throw new Error("The target category link list is missing.");
+						moveService(serviceElement.dataset.serviceId, sourceCategoryId, targetCategoryId);
+						targetGrid.append(serviceElement);
+						syncServiceDom(sourceCategoryId);
+						syncServiceDom(targetCategoryId);
+						setEditingState();
+					} catch (error) {
+						showError(editError, error);
+						setEditingState();
+					}
+				});
+				actions.append(up, down, categorySelect);
+				serviceElement.append(actions);
+				return actions;
+			};
+
+			const updateMobileServiceActions = (serviceElement, actions) => {
+				const categoryId = serviceElement.closest("[data-category-id]")?.dataset.categoryId;
+				if (!categoryId) return;
+				const grid = serviceElement.parentElement;
+				const items = [...grid.children].filter(element => element.hasAttribute("data-service-id"));
+				const index = items.indexOf(serviceElement);
+				actions.querySelector("[data-move-service-up]").disabled = index <= 0;
+				actions.querySelector("[data-move-service-down]").disabled = index < 0 || index >= items.length - 1;
+				const categorySelect = actions.querySelector("select");
+				categorySelect.replaceChildren();
+				for (const category of getOrderedCategories()) {
+					const option = createElement("option", "", category.category);
+					option.value = category.id;
+					categorySelect.append(option);
+				}
+				categorySelect.value = categoryId;
+			};
+
+			const updateServicePresentation = () => {
+				for (const serviceElement of catalog.querySelectorAll("[data-service-id]")) {
+					const serviceId = serviceElement.dataset.serviceId;
+					let service;
+					for (const category of model.categories) {
+						service = category.services.find(item => item.id === serviceId);
+						if (service) break;
+					}
+					const hiddenDefault =
+						service?.isDefault === true && settings.hiddenDefaultServiceIds.includes(serviceId);
+					const removedCustom = removedCustomServiceIds.has(serviceId);
+					serviceElement.classList.toggle("hidden", hiddenDefault && !editing);
+					serviceElement.classList.toggle("opacity-50", editing && (hiddenDefault || removedCustom));
 				}
 			};
 
@@ -407,10 +614,21 @@
 				editError.classList.add("hidden");
 				saveButton.disabled = true;
 				try {
+					const settingsToSave = JSON.parse(JSON.stringify(settings));
+					for (const [categoryId, services] of Object.entries(settingsToSave.customServices)) {
+						settingsToSave.customServices[categoryId] = services.filter(
+							service => !removedCustomServiceIds.has(service.id)
+						);
+					}
+					for (const [categoryId, serviceIds] of Object.entries(settingsToSave.serviceOrder)) {
+						settingsToSave.serviceOrder[categoryId] = serviceIds.filter(
+							serviceId => !removedCustomServiceIds.has(serviceId)
+						);
+					}
 					await request("/api/homepage", {
 						method: "PUT",
 						headers: { "Content-Type": "application/json" },
-						body: JSON.stringify(settings),
+						body: JSON.stringify(settingsToSave),
 					});
 					window.location.reload();
 				} catch (error) {
@@ -421,9 +639,40 @@
 			cancelButton.addEventListener("click", () => window.location.reload());
 
 			catalog.addEventListener("click", event => {
-				if (editing && event.target instanceof Element && event.target.closest("a")) {
-					event.preventDefault();
+				if (!editing || !(event.target instanceof Element)) return;
+				if (event.target.closest("[data-item-action]")) return;
+				const serviceElement = event.target.closest("[data-service-id]");
+				if (!serviceElement) return;
+				event.preventDefault();
+				if (suppressNextClick) {
+					suppressNextClick = false;
+					return;
 				}
+
+				const serviceId = serviceElement.dataset.serviceId;
+				let service;
+				for (const category of model.categories) {
+					service = category.services.find(item => item.id === serviceId);
+					if (service) break;
+				}
+				if (!service) {
+					showError(editError, new Error("The selected link could not be found."));
+					return;
+				}
+				if (service.isDefault) {
+					if (service.defaultHidden) return;
+					const hidden = settings.hiddenDefaultServiceIds;
+					if (hidden.includes(serviceId)) {
+						settings.hiddenDefaultServiceIds = hidden.filter(id => id !== serviceId);
+					} else {
+						hidden.push(serviceId);
+					}
+				} else if (removedCustomServiceIds.has(serviceId)) {
+					removedCustomServiceIds.delete(serviceId);
+				} else {
+					removedCustomServiceIds.add(serviceId);
+				}
+				updateServicePresentation();
 			});
 			catalog.addEventListener("dragstart", event => {
 				if (!editing || !(event.target instanceof Element)) return;
@@ -446,6 +695,7 @@
 					};
 				}
 				draggedItem.element.classList.add("opacity-50");
+				suppressNextClick = true;
 				event.dataTransfer?.setData("text/plain", draggedItem.id);
 				if (event.dataTransfer) event.dataTransfer.effectAllowed = "move";
 			});
@@ -471,26 +721,19 @@
 				try {
 					if (draggedItem.type === "category") {
 						const targetCategoryId = targetCategoryElement.dataset.categoryId;
-						if (targetCategoryId === draggedItem.id) return;
-						const sourceIndex = settings.categoryOrder.indexOf(draggedItem.id);
-						if (sourceIndex < 0) throw new Error("The category order could not be found.");
-						settings.categoryOrder.splice(sourceIndex, 1);
-						const targetIndex = settings.categoryOrder.indexOf(targetCategoryId);
-						if (targetIndex < 0) throw new Error("The drop target category could not be found.");
-						settings.categoryOrder.splice(targetIndex, 0, draggedItem.id);
-						catalog.insertBefore(draggedItem.element, targetCategoryElement);
+						if (targetCategoryId !== draggedItem.id) moveCategory(draggedItem.id, targetCategoryId);
 					} else {
 						const targetServiceElement = event.target.closest("[data-service-id]");
 						if (targetServiceElement?.dataset.serviceId === draggedItem.id) return;
 						const targetServiceId = targetServiceElement?.dataset.serviceId;
-						moveService(
-							draggedItem.id,
-							draggedItem.categoryId,
-							targetCategoryElement.dataset.categoryId,
-							targetServiceId
-						);
+						const sourceCategoryId = draggedItem.categoryId;
+						const targetCategoryId = targetCategoryElement.dataset.categoryId;
 						const targetGrid = targetCategoryElement.querySelector(":scope > ul");
-						targetGrid.insertBefore(draggedItem.element, targetServiceElement || null);
+						if (!targetGrid) throw new Error("The target category link list is missing.");
+						moveService(draggedItem.id, sourceCategoryId, targetCategoryId, targetServiceId);
+						if (sourceCategoryId !== targetCategoryId) targetGrid.append(draggedItem.element);
+						syncServiceDom(sourceCategoryId);
+						if (sourceCategoryId !== targetCategoryId) syncServiceDom(targetCategoryId);
 					}
 					editError.classList.add("hidden");
 				} catch (error) {
@@ -502,6 +745,10 @@
 				dropTarget?.classList.remove("ring-2", "ring-blue-500");
 				draggedItem = undefined;
 				dropTarget = undefined;
+				updateServicePresentation();
+				setTimeout(() => {
+					suppressNextClick = false;
+				}, 0);
 			});
 
 			categoryDialog.querySelector("form").addEventListener("submit", event => {

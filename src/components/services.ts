@@ -7,15 +7,26 @@ import { Icon } from "./icon";
 interface IServicesProps {
 	services: IService[];
 	categoryBubblePadding?: boolean;
+	showUserHiddenDefaults?: boolean;
 }
 
 export const Services = function (props: IServicesProps) {
-	const { services, categoryBubblePadding } = props;
-	const visibleServices = services.filter(service => !service.hidden);
+	const { services, categoryBubblePadding, showUserHiddenDefaults } = props;
+	const visibleServices = services.filter(
+		service =>
+			!service.hidden ||
+			(showUserHiddenDefaults === true &&
+				service.isDefault === true &&
+				service.defaultHidden !== true)
+	);
 
 	return `
 		<ul class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-1 lg:gap-2 lg:gap-y-4">
-			${visibleServices.map((service, index) => Service({ index, service, categoryBubblePadding })).join("")}
+			${visibleServices
+				.map((service, index) =>
+					Service({ index, service, categoryBubblePadding, showUserHiddenDefaults })
+				)
+				.join("")}
 		</ul>
 	`;
 };
@@ -24,10 +35,11 @@ interface IServiceProps {
 	service: IService;
 	index: number;
 	categoryBubblePadding?: boolean;
+	showUserHiddenDefaults?: boolean;
 }
 
 function Service(props: IServiceProps) {
-	const { service, index, categoryBubblePadding } = props;
+	const { service, index, categoryBubblePadding, showUserHiddenDefaults } = props;
 
 	const {
 		name,
@@ -45,9 +57,15 @@ function Service(props: IServiceProps) {
 	} = service;
 
 	const serviceIdAttribute = typeof service.id === "string" ? ` data-service-id="${escapeHtml(service.id)}"` : "";
+	const hiddenByUser =
+		showUserHiddenDefaults === true &&
+		service.isDefault === true &&
+		service.hidden === true &&
+		service.defaultHidden !== true;
+	const serviceClassName = hiddenByUser ? "p-4 hidden" : "p-4";
 
 	return `
-		<li class="p-4"${serviceIdAttribute}>
+		<li class="${serviceClassName}"${serviceIdAttribute}>
 		${Anchor({
 			uri,
 			newWindow,

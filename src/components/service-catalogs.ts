@@ -16,17 +16,18 @@ export const ServiceCatalogList = function (props: IProps) {
 
 	return `
 		<ul${homepageAttribute}>
-			${categories.map(category => ServiceCatalog({ category })).join("")}
+			${categories.map(category => ServiceCatalog({ category, homepage })).join("")}
 		</ul>
 	`;
 };
 
 interface ICatalogProps {
 	category: IServiceCategory;
+	homepage?: boolean;
 }
 
 const ServiceCatalog = function (props: ICatalogProps) {
-	const { category } = props;
+	const { category, homepage } = props;
 
 	let categoryClassName = "dark:text-slate-200";
 
@@ -60,7 +61,11 @@ const ServiceCatalog = function (props: ICatalogProps) {
 	return `
 		<li class="${liClassName}"${categoryIdAttribute}>
 			<h2 class="${categoryClassName}">${escapeHtml(category.category)}</h2>
-			${Services({ services: category.services, categoryBubblePadding: category.iconBubblePadding })}
+			${Services({
+				services: category.services,
+				categoryBubblePadding: category.iconBubblePadding,
+				showUserHiddenDefaults: homepage,
+			})}
 		</li>
 	`;
 };

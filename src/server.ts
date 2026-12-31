@@ -143,6 +143,10 @@ function displayUserName(user: IUserSession): string {
 	return user.name === user.id ? "Authenticated user" : user.name;
 }
 
+function firstNonEmptyString(...values: unknown[]): string | undefined {
+	return values.find((value): value is string => typeof value === "string" && value.trim().length > 0)?.trim();
+}
+
 function requireSameOrigin(expectedOrigin: string): express.RequestHandler {
 	return (request, response, next) => {
 		const origin = request.get("origin");
@@ -343,19 +347,24 @@ async function start(): Promise<void> {
 			}
 
 			const userInfo = await oidc.fetchUserInfo(oidcConfiguration, tokens.access_token, claims.sub);
-			const preferredUsername =
-				(typeof userInfo.preferred_username === "string" && userInfo.preferred_username) ||
-				(typeof claims.preferred_username === "string" && claims.preferred_username);
+			const preferredUsername = firstNonEmptyString(
+				userInfo.preferred_username,
+				claims.preferred_username,
+				userInfo.username,
+				claims.username
+			);
 			const email =
 				(typeof userInfo.email === "string" && userInfo.email) ||
 				(typeof claims.email === "string" && claims.email) ||
 				undefined;
 			const name =
 				preferredUsername ||
-				(typeof userInfo.name === "string" && userInfo.name) ||
-				(typeof claims.name === "string" && claims.name) ||
+				firstNonEmptyString(userInfo.name, claims.name, userInfo.nickname, claims.nickname) ||
 				email ||
 				"Authenticated user";
+			if (name === "Authenticated user") {
+				console.warn("The OIDC provider returned no username, name, or email profile claims.");
+			}
 
 			await regenerateSession(request);
 			request.session.user = { id: claims.sub, name, ...(email ? { email } : {}) };

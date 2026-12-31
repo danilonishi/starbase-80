@@ -16,6 +16,7 @@ export interface IService {
 	uri: string;
 
 	hidden?: boolean;
+	defaultHidden?: boolean;
 	description?: string;
 	icon?: string;
 	iconLight?: string;

@@ -342,6 +342,40 @@ describe("Services Component", () => {
 			const result = Services({ services });
 			expect(result).toContain("Default Visible");
 		});
+
+		test("keeps user-hidden defaults available to the homepage editor only", () => {
+			const services: IService[] = [
+				{
+					id: "user-hidden",
+					name: "User hidden",
+					uri: "https://user-hidden.example.com",
+					isDefault: true,
+					hidden: true,
+				},
+				{
+					id: "base-hidden",
+					name: "Hidden by base config",
+					uri: "https://base-hidden.example.com",
+					isDefault: true,
+					hidden: true,
+					defaultHidden: true,
+				},
+				{
+					id: "hidden-custom",
+					name: "Hidden custom",
+					uri: "https://hidden-custom.example.com",
+					hidden: true,
+				},
+			];
+
+			const homepage = Services({ services, showUserHiddenDefaults: true });
+			const publicCatalog = Services({ services });
+
+			expect(homepage).toContain('<li class="p-4 hidden" data-service-id="user-hidden">');
+			expect(homepage).not.toContain("Hidden by base config");
+			expect(homepage).not.toContain("Hidden custom");
+			expect(publicCatalog).not.toContain("User hidden");
+		});
 	});
 
 	describe("Edge cases", () => {
