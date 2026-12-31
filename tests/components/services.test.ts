@@ -343,7 +343,7 @@ describe("Services Component", () => {
 			expect(result).toContain("Default Visible");
 		});
 
-		test("keeps user-hidden defaults available to the homepage editor only", () => {
+		test("keeps user-hidden services available to the homepage editor only", () => {
 			const services: IService[] = [
 				{
 					id: "user-hidden",
@@ -368,13 +368,14 @@ describe("Services Component", () => {
 				},
 			];
 
-			const homepage = Services({ services, showUserHiddenDefaults: true });
+			const homepage = Services({ services, showUserHiddenServices: true });
 			const publicCatalog = Services({ services });
 
 			expect(homepage).toContain('<li class="p-4 hidden" data-service-id="user-hidden">');
+			expect(homepage).toContain('<li class="p-4 hidden" data-service-id="hidden-custom">');
 			expect(homepage).not.toContain("Hidden by base config");
-			expect(homepage).not.toContain("Hidden custom");
 			expect(publicCatalog).not.toContain("User hidden");
+			expect(publicCatalog).not.toContain("Hidden custom");
 		});
 	});
 

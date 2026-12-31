@@ -4,7 +4,7 @@ This branch is **vibe-coded** to add per-user customization, a.k.a, adding, remo
 DISCLAIMER
 This software is provided 'as is' and 'as available', without warranties of any kind, including implied warranties of merchantability and fitness for a particular purpose. ⁠The author is not responsible for any damages arising from its use.
 
-In **Edit homepage**, click or tap a category heading or its **Hide/Restore** control to hide or restore the entire category and its links. Hidden categories remain faded while editing and are saved with the rest of the user's homepage settings.
+In **Edit homepage**, click or tap a category heading or link, or use the category's **Hide/Restore** control, to hide or restore it. Use the red **Remove category** and **Remove link** controls to delete custom items. Hidden categories and links remain faded while editing and are saved with the rest of the user's homepage settings.
 
 ## SQLite backup and recovery
 

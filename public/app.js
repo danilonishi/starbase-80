@@ -180,7 +180,6 @@
 			let draggedItem;
 			let dropTarget;
 			let suppressNextClick = false;
-			const removedCustomServiceIds = new Set();
 
 			const getCategory = categoryId => model.categories.find(category => category.id === categoryId);
 			const getOrderedCategories = () =>
@@ -277,6 +276,30 @@
 				categoryElement.querySelector(":scope > h2").after(remove);
 			};
 
+			const addRemoveServiceButton = serviceElement => {
+				const serviceId = serviceElement.dataset.serviceId;
+				const category = model.categories.find(item => item.services.some(service => service.id === serviceId));
+				const service = category?.services.find(item => item.id === serviceId);
+				if (!service || service.isDefault || serviceElement.querySelector("[data-remove-service]")) return;
+
+				const remove = createElement(
+					"button",
+					"mb-2 ml-4 rounded-lg px-3 py-1 text-sm text-red-600 hover:bg-red-50 dark:hover:bg-red-950",
+					"Remove link"
+				);
+				remove.type = "button";
+				remove.setAttribute("data-remove-service", "");
+				remove.setAttribute("data-item-action", "");
+				remove.addEventListener("click", () => {
+					try {
+						removeCustomService(service.id);
+					} catch (error) {
+						showError(editError, error);
+					}
+				});
+				serviceElement.append(remove);
+			};
+
 			const setEditingState = () => {
 				for (const categoryElement of catalog.querySelectorAll("[data-category-id]")) {
 					categoryElement.draggable = editing;
@@ -302,7 +325,13 @@
 					for (const serviceElement of categoryElement.querySelectorAll("[data-service-id]")) {
 						serviceElement.draggable = editing;
 						serviceElement.classList.toggle("cursor-grab", editing);
-						serviceElement.title = editing ? "Drag this link to reorder or move it" : "";
+						serviceElement.title = editing ? "Drag to reorder or move; click to hide or restore" : "";
+						const removeButton = serviceElement.querySelector("[data-remove-service]");
+						if (editing) {
+							addRemoveServiceButton(serviceElement);
+						} else {
+							removeButton?.remove();
+						}
 						const itemActions = ensureMobileServiceActions(serviceElement);
 						itemActions.classList.toggle("hidden", !editing);
 						itemActions.classList.toggle("flex", editing);
@@ -345,6 +374,9 @@
 						settings.customServices[categoryId] = (settings.customServices[categoryId] || []).filter(
 							item => item.id !== service.id
 						);
+						settings.hiddenCustomServiceIds = settings.hiddenCustomServiceIds.filter(
+							id => id !== service.id
+						);
 						serviceElement?.remove();
 					}
 				}
@@ -356,6 +388,29 @@
 				settings.categoryOrder = settings.categoryOrder.filter(id => id !== categoryId);
 				model.categories = model.categories.filter(item => item.id !== categoryId);
 				categoryElement.remove();
+				setEditingState();
+			};
+
+			const removeCustomService = serviceId => {
+				const category = model.categories.find(item => item.services.some(service => service.id === serviceId));
+				const service = category?.services.find(item => item.id === serviceId);
+				if (!category || !service || service.isDefault) return;
+
+				const categoryElement = catalog.querySelector(`[data-category-id="${CSS.escape(category.id)}"]`);
+				const serviceElement = categoryElement?.querySelector(`[data-service-id="${CSS.escape(serviceId)}"]`);
+				const sourceOrder = settings.serviceOrder[category.id];
+				const customServices = settings.customServices[category.id];
+				if (!serviceElement || !sourceOrder || !customServices?.some(item => item.id === serviceId)) {
+					throw new Error("The custom link could not be found.");
+				}
+				const orderIndex = sourceOrder.indexOf(serviceId);
+				if (orderIndex < 0) throw new Error("The link order could not be found.");
+
+				sourceOrder.splice(orderIndex, 1);
+				settings.customServices[category.id] = customServices.filter(item => item.id !== serviceId);
+				settings.hiddenCustomServiceIds = settings.hiddenCustomServiceIds.filter(id => id !== serviceId);
+				category.services = category.services.filter(item => item.id !== serviceId);
+				serviceElement.remove();
 				setEditingState();
 			};
 
@@ -576,11 +631,11 @@
 						service = category.services.find(item => item.id === serviceId);
 						if (service) break;
 					}
-					const hiddenDefault =
-						service?.isDefault === true && settings.hiddenDefaultServiceIds.includes(serviceId);
-					const removedCustom = removedCustomServiceIds.has(serviceId);
-					serviceElement.classList.toggle("hidden", hiddenDefault && !editing);
-					serviceElement.classList.toggle("opacity-50", editing && (hiddenDefault || removedCustom));
+					const hidden = service?.isDefault
+						? settings.hiddenDefaultServiceIds.includes(serviceId)
+						: settings.hiddenCustomServiceIds.includes(serviceId);
+					serviceElement.classList.toggle("hidden", hidden && !editing);
+					serviceElement.classList.toggle("opacity-50", editing && hidden);
 				}
 			};
 
@@ -651,16 +706,6 @@
 				saveButton.disabled = true;
 				try {
 					const settingsToSave = JSON.parse(JSON.stringify(settings));
-					for (const [categoryId, services] of Object.entries(settingsToSave.customServices)) {
-						settingsToSave.customServices[categoryId] = services.filter(
-							service => !removedCustomServiceIds.has(service.id)
-						);
-					}
-					for (const [categoryId, serviceIds] of Object.entries(settingsToSave.serviceOrder)) {
-						settingsToSave.serviceOrder[categoryId] = serviceIds.filter(
-							serviceId => !removedCustomServiceIds.has(serviceId)
-						);
-					}
 					await request("/api/homepage", {
 						method: "PUT",
 						headers: { "Content-Type": "application/json" },
@@ -703,10 +748,13 @@
 						} else {
 							hidden.push(serviceId);
 						}
-					} else if (removedCustomServiceIds.has(serviceId)) {
-						removedCustomServiceIds.delete(serviceId);
 					} else {
-						removedCustomServiceIds.add(serviceId);
+						const hidden = settings.hiddenCustomServiceIds;
+						if (hidden.includes(serviceId)) {
+							settings.hiddenCustomServiceIds = hidden.filter(id => id !== serviceId);
+						} else {
+							hidden.push(serviceId);
+						}
 					}
 					updateServicePresentation();
 					return;

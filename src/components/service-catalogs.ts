@@ -69,7 +69,7 @@ const ServiceCatalog = function (props: ICatalogProps) {
 			${Services({
 				services: category.services,
 				categoryBubblePadding: category.iconBubblePadding,
-				showUserHiddenDefaults: homepage,
+				showUserHiddenServices: homepage,
 			})}
 		</li>
 	`;

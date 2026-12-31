@@ -31,6 +31,7 @@ export interface IUserHomepageSettings {
 	defaultServiceCategories: Record<string, string>;
 	hiddenCategoryIds: string[];
 	hiddenDefaultServiceIds: string[];
+	hiddenCustomServiceIds: string[];
 	customCategories: ICustomCategory[];
 	customServices: Record<string, ICustomService[]>;
 }
@@ -76,6 +77,7 @@ export function createDefaultHomepageSettings(baseCategories = getBaseCategories
 		defaultServiceCategories: {},
 		hiddenCategoryIds: [],
 		hiddenDefaultServiceIds: [],
+		hiddenCustomServiceIds: [],
 		customCategories: [],
 		customServices: {},
 	};
@@ -117,6 +119,13 @@ export function normalizeHomepageSettings(
 		defaultServiceIds,
 		strict
 	);
+	const customServiceIds = new Set(
+		Object.values(customServices).flatMap(services => services.map(service => service.id))
+	);
+	const hiddenCustomServiceIds =
+		typeof value.hiddenCustomServiceIds === "undefined"
+			? []
+			: parseIdArray(value.hiddenCustomServiceIds, "hiddenCustomServiceIds", customServiceIds, strict);
 	const serviceOrder = parseServiceOrder(
 		value.serviceOrder,
 		categoryIds,
@@ -139,6 +148,7 @@ export function normalizeHomepageSettings(
 		defaultServiceCategories,
 		hiddenCategoryIds,
 		hiddenDefaultServiceIds,
+		hiddenCustomServiceIds,
 		customCategories,
 		customServices,
 	};
@@ -151,6 +161,7 @@ export function buildHomepage(
 	const defaults = getIdentifiedBaseCategories(baseCategories);
 	const hiddenCategoryIds = new Set(settings.hiddenCategoryIds);
 	const hiddenIds = new Set(settings.hiddenDefaultServiceIds);
+	const hiddenCustomIds = new Set(settings.hiddenCustomServiceIds);
 	const categories = defaults.map(category => ({
 		...category,
 		hiddenByUser: hiddenCategoryIds.has(category.id),
@@ -189,7 +200,7 @@ export function buildHomepage(
 				...service,
 				isDefault: false,
 				defaultHidden: false,
-				hidden: false,
+				hidden: hiddenCustomIds.has(service.id),
 			}))
 		);
 		category.services = orderByIds(category.services, settings.serviceOrder[category.id] ?? []);

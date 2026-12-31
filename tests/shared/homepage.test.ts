@@ -40,6 +40,7 @@ describe("Personal homepage settings", () => {
 		settings.customServices[customCategoryId] = [
 			{ id: customCategoryServiceId, name: "Personal link", uri: "https://personal.example.com" },
 		];
+		settings.hiddenCustomServiceIds.push(customServiceId);
 		settings.serviceOrder[tools.id].reverse();
 		settings.serviceOrder[tools.id].push(customServiceId);
 		settings.serviceOrder[customCategoryId] = [customCategoryServiceId];
@@ -50,6 +51,7 @@ describe("Personal homepage settings", () => {
 		expect(homepage.map(category => category.category)).toEqual(["Media", "Tools", "Personal"]);
 		expect(homepage[1].services.map(service => service.name)).toEqual(["Two", "One", "Private link"]);
 		expect(homepage[1].services[1].hidden).toBe(true);
+		expect(homepage[1].services[2].hidden).toBe(true);
 		expect(homepage[2].isDefault).toBe(false);
 	});
 
@@ -94,10 +96,11 @@ describe("Personal homepage settings", () => {
 	test("defaults category hiding to empty for older saved settings", () => {
 		const settings = createDefaultHomepageSettings(baseCategories);
 		const legacySettings = Object.fromEntries(
-			Object.entries(settings).filter(([key]) => key !== "hiddenCategoryIds")
+			Object.entries(settings).filter(([key]) => key !== "hiddenCategoryIds" && key !== "hiddenCustomServiceIds")
 		);
 
 		expect(normalizeHomepageSettings(legacySettings, baseCategories).hiddenCategoryIds).toEqual([]);
+		expect(normalizeHomepageSettings(legacySettings, baseCategories).hiddenCustomServiceIds).toEqual([]);
 	});
 
 	test("rejects unknown hidden category ids in updates", () => {
@@ -106,6 +109,25 @@ describe("Personal homepage settings", () => {
 
 		expect(() => normalizeHomepageSettings(settings, baseCategories, true)).toThrow(HomepageValidationError);
 		expect(normalizeHomepageSettings(settings, baseCategories).hiddenCategoryIds).toEqual([]);
+	});
+
+	test("rejects hidden custom-link ids that do not belong to a saved link", () => {
+		const settings = createDefaultHomepageSettings(baseCategories);
+		const customCategoryId = "custom-category-123e4567-e89b-12d3-a456-426614174000";
+		settings.customCategories.push({ id: customCategoryId, category: "Personal" });
+		settings.customServices[customCategoryId] = [
+			{
+				id: "custom-service-123e4567-e89b-12d3-a456-426614174001",
+				name: "Personal link",
+				uri: "https://personal.example.com",
+			},
+		];
+		settings.serviceOrder[customCategoryId] = [settings.customServices[customCategoryId][0].id];
+		settings.categoryOrder.push(customCategoryId);
+		settings.hiddenCustomServiceIds.push("unknown-custom-service");
+
+		expect(() => normalizeHomepageSettings(settings, baseCategories, true)).toThrow(HomepageValidationError);
+		expect(normalizeHomepageSettings(settings, baseCategories).hiddenCustomServiceIds).toEqual([]);
 	});
 
 	test("moves default links between default and custom categories", () => {
