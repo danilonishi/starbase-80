@@ -1,8 +1,8 @@
 # Build the Starbase 80 application image.
 FROM node:26-slim
 
-# Install nginx and wget
-RUN apt-get update && apt-get install -y bash nginx wget
+# Install runtime and native-module build dependencies
+RUN apt-get update && apt-get install -y bash nginx wget python3 make g++
 
 ARG BUILD_DATE
 
