@@ -66,7 +66,7 @@ The existing GitHub Actions workflow runs tests and builds multi-platform images
 Copy `.env.example` to `.env`, set the OIDC values below, and keep `.env` private. The file is ignored by Git.
 Set `CONFIG_FILE` to the base JSON you want mounted into the container; it defaults to the repository's example config.
 
-Pull requests to `main` run tests and build the multi-platform Docker image without publishing it. The existing `main` workflow publishes versioned and `latest` images to GHCR on pushes to `main`.
+Pull requests to `main` run tests and build the multi-platform Docker image without publishing it. Pushes to `test-dashboard` run tests and publish `test-<commit>` and `test-latest` images to GHCR. For a parallel server deployment, use `compose.test.yml` with a private `test.env` copied from `test.env.example`; it uses a separate database volume and the `starbase80-test` network alias.
 
 ## Authelia OIDC and per-user homepages
 
