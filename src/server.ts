@@ -1,6 +1,6 @@
 import * as fs from "fs/promises";
 import * as path from "path";
-import { randomUUID } from "crypto";
+import { createHmac, randomBytes, randomUUID } from "crypto";
 import Database from "better-sqlite3";
 import express, { ErrorRequestHandler, Request, Response } from "express";
 import session from "express-session";
@@ -163,6 +163,10 @@ function presentedSessionId(request: Request): string | undefined {
 	return signatureSeparator > 2 ? value.slice(2, signatureSeparator) : undefined;
 }
 
+function sessionFingerprint(sessionId: string, key: Buffer): string {
+	return createHmac("sha256", key).update(sessionId).digest("hex").slice(0, 12);
+}
+
 function autheliaDisplayName(request: Request, userId?: string): string | undefined {
 	const name = firstNonEmptyString(request.get("Remote-Name"));
 	if (name && name !== userId) return name;
@@ -299,6 +303,7 @@ async function start(): Promise<void> {
 	database.prepare("DELETE FROM sessions WHERE expires_at <= ?").run(Date.now());
 
 	const app = express();
+	const sessionDiagnosticKey = randomBytes(32);
 	app.disable("x-powered-by");
 	app.set("trust proxy", 1);
 	app.use((request, response, next) => {
@@ -353,6 +358,7 @@ async function start(): Promise<void> {
 				? (JSON.parse(savedSession.data) as session.SessionData)
 				: undefined;
 			console.info("OIDC login session was saved.", {
+				sessionFingerprint: sessionFingerprint(request.sessionID, sessionDiagnosticKey),
 				sessionRecordFound: Boolean(savedSession),
 				transactionStateSaved: Boolean(
 					savedSessionData?.oidcCodeVerifier && savedSessionData.oidcNonce && savedSessionData.oidcState
@@ -388,6 +394,9 @@ async function start(): Promise<void> {
 					: undefined;
 				console.warn("OIDC callback could not resume the sign-in session.", {
 					sessionCookiePresent: Boolean(cookieSessionId),
+					sessionFingerprint: cookieSessionId
+						? sessionFingerprint(cookieSessionId, sessionDiagnosticKey)
+						: undefined,
 					cookieSessionLoaded: Boolean(cookieSessionId && cookieSessionId === request.sessionID),
 					sessionRecordFound: Boolean(storedSession),
 					sessionRecordExpired: Boolean(storedSession && storedSession.expires_at <= Date.now()),
