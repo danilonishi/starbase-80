@@ -276,6 +276,11 @@
 					if (grid) {
 						grid.style.columnGap = `${settings.linkGapHorizontal}px`;
 						grid.style.rowGap = `${settings.linkGapVertical}px`;
+						if (settings.websiteWidth === "full") {
+							grid.style.gridTemplateColumns = "repeat(auto-fill, minmax(min(100%, 18rem), 1fr))";
+						} else {
+							grid.style.removeProperty("grid-template-columns");
+						}
 					}
 				});
 			};
@@ -779,6 +784,7 @@
 				if (!pageWrapper) throw new Error("The homepage width control is missing.");
 				pageWrapper.classList.toggle("max-w-none", settings.websiteWidth === "full");
 				pageWrapper.classList.toggle("max-w-(--breakpoint-2xl)", settings.websiteWidth === "fixed");
+				updateLayoutPresentation();
 			});
 			for (const spacing of [horizontalSpacing, verticalSpacing, categorySpacing]) {
 				spacing.input.addEventListener("input", () => {
