@@ -74,15 +74,21 @@ describe("Personal homepage settings", () => {
 		const legacySettings = Object.fromEntries(
 			Object.entries(defaults).filter(
 				([key]) =>
-					!["websiteWidth", "linkGapHorizontal", "linkGapVertical", "categoryGap", "openLinksInNewWindow"].includes(
-						key
-					)
+					![
+						"websiteWidth",
+						"linkGapHorizontal",
+						"linkGapVertical",
+						"linkCardMinWidth",
+						"categoryGap",
+						"openLinksInNewWindow",
+					].includes(key)
 			)
 		);
 		const legacyNormalized = normalizeHomepageSettings(legacySettings, baseCategories);
 		expect(legacyNormalized.websiteWidth).toBe("fixed");
 		expect(legacyNormalized.linkGapHorizontal).toBe(8);
 		expect(legacyNormalized.linkGapVertical).toBe(16);
+		expect(legacyNormalized.linkCardMinWidth).toBe(288);
 		expect(legacyNormalized.categoryGap).toBe(48);
 		expect(legacyNormalized.openLinksInNewWindow).toBe(false);
 
@@ -92,6 +98,7 @@ describe("Personal homepage settings", () => {
 				websiteWidth: "full",
 				linkGapHorizontal: 24,
 				linkGapVertical: 32,
+				linkCardMinWidth: 224,
 				categoryGap: 64,
 				openLinksInNewWindow: true,
 			},
@@ -101,9 +108,13 @@ describe("Personal homepage settings", () => {
 		expect(configured.websiteWidth).toBe("full");
 		expect(configured.linkGapHorizontal).toBe(24);
 		expect(configured.linkGapVertical).toBe(32);
+		expect(configured.linkCardMinWidth).toBe(224);
 		expect(configured.categoryGap).toBe(64);
 		expect(buildHomepage(configured, baseCategories)[0].services[0].newWindow).toBe(true);
 		expect(() => normalizeHomepageSettings({ ...defaults, linkGapHorizontal: 49 }, baseCategories, true)).toThrow(
+			HomepageValidationError
+		);
+		expect(() => normalizeHomepageSettings({ ...defaults, linkCardMinWidth: 159 }, baseCategories, true)).toThrow(
 			HomepageValidationError
 		);
 	});

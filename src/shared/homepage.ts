@@ -33,6 +33,7 @@ export interface IUserHomepageSettings {
 	websiteWidth: "fixed" | "full";
 	linkGapHorizontal: number;
 	linkGapVertical: number;
+	linkCardMinWidth: number;
 	categoryGap: number;
 	openLinksInNewWindow: boolean;
 	categoryOrder: string[];
@@ -83,6 +84,7 @@ export function createDefaultHomepageSettings(baseCategories = getBaseCategories
 		websiteWidth: "fixed",
 		linkGapHorizontal: 8,
 		linkGapVertical: 16,
+		linkCardMinWidth: 288,
 		categoryGap: 48,
 		openLinksInNewWindow: false,
 		categoryOrder: categories.map(category => category.id),
@@ -121,9 +123,10 @@ export function normalizeHomepageSettings(
 	const pageTitle =
 		typeof value.pageTitle === "undefined" ? PAGETITLE : parseString(value.pageTitle, "page title", 80);
 	const websiteWidth = parseWebsiteWidth(value.websiteWidth);
-	const linkGapHorizontal = parseSpacing(value.linkGapHorizontal, "horizontal link spacing", 8, 48);
-	const linkGapVertical = parseSpacing(value.linkGapVertical, "vertical link spacing", 16, 48);
-	const categoryGap = parseSpacing(value.categoryGap, "category spacing", 48, 96);
+	const linkGapHorizontal = parseIntegerSetting(value.linkGapHorizontal, "horizontal link spacing", 8, 0, 48);
+	const linkGapVertical = parseIntegerSetting(value.linkGapVertical, "vertical link spacing", 16, 0, 48);
+	const linkCardMinWidth = parseIntegerSetting(value.linkCardMinWidth, "link box minimum width", 288, 160, 512);
+	const categoryGap = parseIntegerSetting(value.categoryGap, "category spacing", 48, 0, 96);
 	const openLinksInNewWindow = parseBoolean(value.openLinksInNewWindow, "openLinksInNewWindow");
 	const defaultServiceCategories = parseDefaultServiceCategories(
 		value.defaultServiceCategories,
@@ -170,6 +173,7 @@ export function normalizeHomepageSettings(
 		websiteWidth,
 		linkGapHorizontal,
 		linkGapVertical,
+		linkCardMinWidth,
 		categoryGap,
 		openLinksInNewWindow,
 		categoryOrder,
@@ -251,12 +255,18 @@ function parseWebsiteWidth(value: unknown): "fixed" | "full" {
 	throw new HomepageValidationError("websiteWidth must be fixed or full.");
 }
 
-function parseSpacing(value: unknown, label: string, defaultValue: number, maximum: number): number {
+function parseIntegerSetting(
+	value: unknown,
+	label: string,
+	defaultValue: number,
+	minimum: number,
+	maximum: number
+): number {
 	if (typeof value === "undefined") {
 		return defaultValue;
 	}
-	if (typeof value !== "number" || !Number.isInteger(value) || value < 0 || value > maximum) {
-		throw new HomepageValidationError(`${label} must be a whole number between 0 and ${maximum}.`);
+	if (typeof value !== "number" || !Number.isInteger(value) || value < minimum || value > maximum) {
+		throw new HomepageValidationError(`${label} must be a whole number between ${minimum} and ${maximum}.`);
 	}
 	return value;
 }

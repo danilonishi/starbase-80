@@ -103,16 +103,12 @@
 			if (!catalog) throw new Error("The homepage category list is missing.");
 
 			const buttonClass =
-				"rounded-lg bg-slate-800 px-3 py-2 text-sm font-semibold text-white hover:bg-slate-700 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white";
+				"rounded-lg bg-slate-800 px-3 py-2 text-sm font-semibold text-white hover:bg-slate-700 dark:bg-slate-800 dark:text-white dark:hover:bg-slate-700";
 			const toolbar = createElement(
 				"div",
 				"mx-auto flex w-full max-w-xs flex-col gap-2 rounded-xl border border-slate-200 bg-white/95 p-3 shadow-lg dark:border-slate-700 dark:bg-gray-900/95"
 			);
-			const editButton = createElement(
-				"button",
-				"rounded-lg bg-slate-800 px-3 py-2 text-sm font-semibold text-white hover:bg-slate-700 dark:bg-slate-100 dark:text-slate-900",
-				"Edit homepage"
-			);
+			const editButton = createElement("button", buttonClass, "Edit homepage");
 			editButton.type = "button";
 			const controls = createElement("div", "hidden flex-col gap-2");
 			const pageTitleLabel = createElement("label", "block text-sm font-medium", "Page title");
@@ -125,6 +121,21 @@
 			pageTitleInput.required = true;
 			pageTitleInput.value = settings.pageTitle;
 			pageTitleLabel.append(pageTitleInput);
+			const createNumberInput = (labelText, setting, maximum, minimum = 0) => {
+				const label = createElement("label", "block text-sm font-medium", labelText);
+				const input = createElement(
+					"input",
+					"mt-1 w-full rounded-lg border border-slate-300 bg-transparent p-2 dark:border-slate-600"
+				);
+				input.type = "number";
+				input.min = String(minimum);
+				input.max = String(maximum);
+				input.step = "1";
+				input.required = true;
+				input.value = String(settings[setting]);
+				label.append(input);
+				return { label, input, setting };
+			};
 			const widthLabel = createElement("label", "block text-sm font-medium", "Website width");
 			const widthSelect = createElement(
 				"select",
@@ -134,24 +145,10 @@
 			widthSelect.add(new Option("Full width", "full"));
 			widthSelect.value = settings.websiteWidth;
 			widthLabel.append(widthSelect);
-			const createSpacingInput = (labelText, setting, maximum) => {
-				const label = createElement("label", "block text-sm font-medium", labelText);
-				const input = createElement(
-					"input",
-					"mt-1 w-full rounded-lg border border-slate-300 bg-transparent p-2 dark:border-slate-600"
-				);
-				input.type = "number";
-				input.min = "0";
-				input.max = String(maximum);
-				input.step = "1";
-				input.required = true;
-				input.value = String(settings[setting]);
-				label.append(input);
-				return { label, input, setting };
-			};
-			const horizontalSpacing = createSpacingInput("Horizontal link spacing (px)", "linkGapHorizontal", 48);
-			const verticalSpacing = createSpacingInput("Vertical link spacing (px)", "linkGapVertical", 48);
-			const categorySpacing = createSpacingInput("Category spacing (px)", "categoryGap", 96);
+			const horizontalSpacing = createNumberInput("Horizontal link spacing (px)", "linkGapHorizontal", 48);
+			const verticalSpacing = createNumberInput("Vertical link spacing (px)", "linkGapVertical", 48);
+			const linkCardMinWidth = createNumberInput("Link box minimum width (px)", "linkCardMinWidth", 512, 160);
+			const categorySpacing = createNumberInput("Category spacing (px)", "categoryGap", 96);
 			const openLinksLabel = createElement(
 				"label",
 				"flex items-center gap-2 text-sm font-medium",
@@ -165,6 +162,19 @@
 			addCategoryButton.type = "button";
 			const addLinkButton = createElement("button", buttonClass, "Add link");
 			addLinkButton.type = "button";
+			const editVisualButton = createElement("button", buttonClass, "Edit Visual");
+			editVisualButton.type = "button";
+			editVisualButton.setAttribute("aria-expanded", "false");
+			const visualSettings = createElement("div", "hidden flex-col gap-2");
+			visualSettings.id = "homepage-visual-settings";
+			editVisualButton.setAttribute("aria-controls", visualSettings.id);
+			visualSettings.append(
+				widthLabel,
+				horizontalSpacing.label,
+				verticalSpacing.label,
+				linkCardMinWidth.label,
+				categorySpacing.label
+			);
 			const saveButton = createElement(
 				"button",
 				"rounded-lg bg-blue-600 px-3 py-2 text-sm font-semibold text-white hover:bg-blue-500",
@@ -180,10 +190,8 @@
 				pageTitleLabel,
 				addCategoryButton,
 				addLinkButton,
-				widthLabel,
-				horizontalSpacing.label,
-				verticalSpacing.label,
-				categorySpacing.label,
+				editVisualButton,
+				visualSettings,
 				openLinksLabel,
 				saveButton,
 				cancelButton,
@@ -276,11 +284,7 @@
 					if (grid) {
 						grid.style.columnGap = `${settings.linkGapHorizontal}px`;
 						grid.style.rowGap = `${settings.linkGapVertical}px`;
-						if (settings.websiteWidth === "full") {
-							grid.style.gridTemplateColumns = "repeat(auto-fill, minmax(min(100%, 18rem), 1fr))";
-						} else {
-							grid.style.removeProperty("grid-template-columns");
-						}
+						grid.style.gridTemplateColumns = `repeat(auto-fill, minmax(min(100%, ${settings.linkCardMinWidth}px), 1fr))`;
 					}
 				});
 			};
@@ -786,14 +790,26 @@
 				pageWrapper.classList.toggle("max-w-(--breakpoint-2xl)", settings.websiteWidth === "fixed");
 				updateLayoutPresentation();
 			});
-			for (const spacing of [horizontalSpacing, verticalSpacing, categorySpacing]) {
+			for (const spacing of [horizontalSpacing, verticalSpacing, linkCardMinWidth, categorySpacing]) {
 				spacing.input.addEventListener("input", () => {
 					const value = Number(spacing.input.value);
-					if (!Number.isInteger(value) || value < 0 || value > Number(spacing.input.max)) return;
+					if (
+						spacing.input.value === "" ||
+						!Number.isInteger(value) ||
+						value < Number(spacing.input.min) ||
+						value > Number(spacing.input.max)
+					) {
+						return;
+					}
 					settings[spacing.setting] = value;
 					updateLayoutPresentation();
 				});
 			}
+			editVisualButton.addEventListener("click", () => {
+				const expanded = visualSettings.classList.toggle("hidden") === false;
+				visualSettings.classList.toggle("flex", expanded);
+				editVisualButton.setAttribute("aria-expanded", String(expanded));
+			});
 			openLinksCheckbox.addEventListener("change", () => {
 				settings.openLinksInNewWindow = openLinksCheckbox.checked;
 				for (const service of model.categories.flatMap(category => category.services)) {
@@ -825,7 +841,7 @@
 				try {
 					const pageTitle = pageTitleInput.value.trim();
 					if (!pageTitle) throw new Error("Page title cannot be empty.");
-					for (const spacing of [horizontalSpacing, verticalSpacing, categorySpacing]) {
+					for (const spacing of [horizontalSpacing, verticalSpacing, linkCardMinWidth, categorySpacing]) {
 						if (!spacing.input.reportValidity()) {
 							throw new Error(`${spacing.label.textContent} is invalid.`);
 						}
