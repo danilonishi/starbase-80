@@ -9,10 +9,11 @@ interface IProps {
 	icon?: string;
 	userName?: string;
 	categories?: IServiceCategory[];
+	websiteWidth?: "fixed" | "full";
 }
 
 export const IndexPage = function (props: IProps): string {
-	const { icon, title, userName, categories } = props;
+	const { icon, title, userName, categories, websiteWidth = "fixed" } = props;
 	const myServices = categories ?? getBaseCategories();
 
 	let headerClassName = "p-4";
@@ -33,7 +34,9 @@ export const IndexPage = function (props: IProps): string {
 		}
 	}
 
-	let pageWrapperClassName = "min-h-screen flex flex-col max-w-(--breakpoint-2xl) mx-auto";
+	let pageWrapperClassName = `min-h-screen flex flex-col ${
+		websiteWidth === "full" ? "max-w-none" : "max-w-(--breakpoint-2xl)"
+	} mx-auto`;
 
 	if (!SHOWHEADERTOP) {
 		pageWrapperClassName += " xl:flex-row";
@@ -47,7 +50,7 @@ export const IndexPage = function (props: IProps): string {
 
 	return `
 		<div class="min-h-screen">
-			<div class="${pageWrapperClassName}">
+			<div class="${pageWrapperClassName}"${userName ? ` data-homepage-width="${websiteWidth}"` : ``}>
 				${
 					SHOWHEADER
 						? `

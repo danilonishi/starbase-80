@@ -103,7 +103,7 @@
 			if (!catalog) throw new Error("The homepage category list is missing.");
 
 			const buttonClass =
-				"rounded-lg border border-slate-300 px-3 py-2 text-sm hover:bg-slate-50 dark:border-slate-600 dark:hover:bg-slate-800";
+				"rounded-lg bg-slate-800 px-3 py-2 text-sm font-semibold text-white hover:bg-slate-700 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white";
 			const toolbar = createElement(
 				"div",
 				"mx-auto flex w-full max-w-xs flex-col gap-2 rounded-xl border border-slate-200 bg-white/95 p-3 shadow-lg dark:border-slate-700 dark:bg-gray-900/95"
@@ -125,6 +125,42 @@
 			pageTitleInput.required = true;
 			pageTitleInput.value = settings.pageTitle;
 			pageTitleLabel.append(pageTitleInput);
+			const widthLabel = createElement("label", "block text-sm font-medium", "Website width");
+			const widthSelect = createElement(
+				"select",
+				"mt-1 w-full rounded-lg border border-slate-300 bg-white p-2 text-slate-900 dark:border-slate-600 dark:bg-gray-800 dark:text-slate-100"
+			);
+			widthSelect.add(new Option("Fixed width", "fixed"));
+			widthSelect.add(new Option("Full width", "full"));
+			widthSelect.value = settings.websiteWidth;
+			widthLabel.append(widthSelect);
+			const createSpacingInput = (labelText, setting, maximum) => {
+				const label = createElement("label", "block text-sm font-medium", labelText);
+				const input = createElement(
+					"input",
+					"mt-1 w-full rounded-lg border border-slate-300 bg-transparent p-2 dark:border-slate-600"
+				);
+				input.type = "number";
+				input.min = "0";
+				input.max = String(maximum);
+				input.step = "1";
+				input.required = true;
+				input.value = String(settings[setting]);
+				label.append(input);
+				return { label, input, setting };
+			};
+			const horizontalSpacing = createSpacingInput("Horizontal link spacing (px)", "linkGapHorizontal", 48);
+			const verticalSpacing = createSpacingInput("Vertical link spacing (px)", "linkGapVertical", 48);
+			const categorySpacing = createSpacingInput("Category spacing (px)", "categoryGap", 96);
+			const openLinksLabel = createElement(
+				"label",
+				"flex items-center gap-2 text-sm font-medium",
+				"Open links in a new window"
+			);
+			const openLinksCheckbox = createElement("input");
+			openLinksCheckbox.type = "checkbox";
+			openLinksCheckbox.checked = settings.openLinksInNewWindow;
+			openLinksLabel.prepend(openLinksCheckbox);
 			const addCategoryButton = createElement("button", buttonClass, "Add category");
 			addCategoryButton.type = "button";
 			const addLinkButton = createElement("button", buttonClass, "Add link");
@@ -140,7 +176,19 @@
 			const editError = createElement("p", "hidden text-sm text-red-600");
 			editError.setAttribute("data-edit-error", "");
 			editError.setAttribute("role", "alert");
-			controls.append(pageTitleLabel, addCategoryButton, addLinkButton, saveButton, cancelButton, editError);
+			controls.append(
+				pageTitleLabel,
+				addCategoryButton,
+				addLinkButton,
+				widthLabel,
+				horizontalSpacing.label,
+				verticalSpacing.label,
+				categorySpacing.label,
+				openLinksLabel,
+				saveButton,
+				cancelButton,
+				editError
+			);
 			const pageHeading = document.querySelector("h1");
 			pageTitleInput.addEventListener("input", () => {
 				if (pageHeading) pageHeading.textContent = pageTitleInput.value;
@@ -156,7 +204,7 @@
 
 			const categoryDialog = document.createElement("dialog");
 			categoryDialog.className =
-				"w-[min(28rem,calc(100vw-2rem))] max-w-none rounded-2xl border border-slate-200 bg-white p-0 text-slate-900 shadow-2xl backdrop:bg-black/50 dark:border-slate-700 dark:bg-gray-900 dark:text-slate-100";
+				"fixed inset-0 m-auto max-h-[calc(100dvh-2rem)] w-[min(28rem,calc(100vw-2rem))] max-w-none overflow-y-auto rounded-2xl border border-slate-200 bg-white p-0 text-slate-900 shadow-2xl backdrop:bg-black/50 dark:border-slate-700 dark:bg-gray-900 dark:text-slate-100";
 			categoryDialog.innerHTML = `
 				<form class="space-y-4 p-6">
 					<h2 class="text-xl font-semibold">Add a category</h2>
@@ -170,13 +218,13 @@
 
 			const linkDialog = document.createElement("dialog");
 			linkDialog.className =
-				"w-[min(32rem,calc(100vw-2rem))] max-w-none rounded-2xl border border-slate-200 bg-white p-0 text-slate-900 shadow-2xl backdrop:bg-black/50 dark:border-slate-700 dark:bg-gray-900 dark:text-slate-100";
+				"fixed inset-0 m-auto max-h-[calc(100dvh-2rem)] w-[min(32rem,calc(100vw-2rem))] max-w-none overflow-y-auto rounded-2xl border border-slate-200 bg-white p-0 text-slate-900 shadow-2xl backdrop:bg-black/50 dark:border-slate-700 dark:bg-gray-900 dark:text-slate-100";
 			linkDialog.innerHTML = `
 				<form class="space-y-4 p-6">
 					<h2 class="text-xl font-semibold">Add a link</h2>
+					<label class="block text-sm font-medium">URL<input name="uri" type="url" required maxlength="2048" placeholder="https://" class="mt-1 w-full rounded-lg border border-slate-300 bg-transparent p-2 dark:border-slate-600"></label>
 					<label class="block text-sm font-medium">Category<select name="categoryId" required class="mt-1 w-full rounded-lg border border-slate-300 bg-white p-2 text-slate-900 dark:border-slate-600 dark:bg-gray-800 dark:text-slate-100"></select></label>
 					<label class="block text-sm font-medium">Name<input name="name" required maxlength="120" class="mt-1 w-full rounded-lg border border-slate-300 bg-transparent p-2 dark:border-slate-600"></label>
-					<label class="block text-sm font-medium">URL<input name="uri" type="url" required maxlength="2048" placeholder="https://" class="mt-1 w-full rounded-lg border border-slate-300 bg-transparent p-2 dark:border-slate-600"></label>
 					<label class="block text-sm font-medium">Description (optional)<input name="description" maxlength="280" class="mt-1 w-full rounded-lg border border-slate-300 bg-transparent p-2 dark:border-slate-600"></label>
 					<label class="block text-sm font-medium">Icon name or URL<input name="icon" maxlength="2048" placeholder="selfhst-home-assistant or mdi-home" class="mt-1 w-full rounded-lg border border-slate-300 bg-transparent p-2 dark:border-slate-600"></label>
 					<a href="https://selfh.st/icons/" target="_blank" rel="noopener noreferrer" class="inline-block text-sm text-blue-600 underline dark:text-blue-400">Browse selfh.st icons</a>
@@ -220,6 +268,18 @@
 				return element;
 			};
 
+			const updateLayoutPresentation = () => {
+				const categoryElements = catalog.querySelectorAll(":scope > [data-category-id]");
+				categoryElements.forEach((categoryElement, index) => {
+					categoryElement.style.marginTop = index === 0 ? "" : `${settings.categoryGap}px`;
+					const grid = categoryElement.querySelector(":scope > ul");
+					if (grid) {
+						grid.style.columnGap = `${settings.linkGapHorizontal}px`;
+						grid.style.rowGap = `${settings.linkGapVertical}px`;
+					}
+				});
+			};
+
 			const createServiceElement = service => {
 				const item = createElement("li", "p-4");
 				item.dataset.serviceId = service.id;
@@ -232,8 +292,10 @@
 				} catch {
 					anchor.href = "#";
 				}
-				anchor.target = "_blank";
-				anchor.rel = "noopener noreferrer";
+				if (service.newWindow) {
+					anchor.target = "_blank";
+					anchor.rel = "noopener noreferrer";
+				}
 
 				if (service.icon) {
 					const iconContainer = createElement("span", "shrink-0 flex");
@@ -355,6 +417,7 @@
 				}
 				updateServicePresentation();
 				updateCategoryPresentation();
+				updateLayoutPresentation();
 			};
 
 			const removeCategory = categoryId => {
@@ -682,6 +745,7 @@
 			const openLinkDialog = () => {
 				const form = linkDialog.querySelector("form");
 				form.reset();
+				form.elements.icon.value = "selfhst-homepage";
 				const categorySelect = form.elements.categoryId;
 				categorySelect.replaceChildren();
 				for (const category of getOrderedCategories()) {
@@ -704,12 +768,45 @@
 			editButton.addEventListener("click", () => {
 				if (editing) return;
 				editing = true;
-				editButton.textContent = "Editing homepage";
-				editButton.disabled = true;
-				editButton.setAttribute("aria-pressed", "true");
+				editButton.classList.add("hidden");
 				controls.classList.remove("hidden");
 				controls.classList.add("flex");
 				setEditingState();
+			});
+			widthSelect.addEventListener("change", () => {
+				settings.websiteWidth = widthSelect.value;
+				const pageWrapper = document.querySelector("[data-homepage-width]");
+				if (!pageWrapper) throw new Error("The homepage width control is missing.");
+				pageWrapper.classList.toggle("max-w-none", settings.websiteWidth === "full");
+				pageWrapper.classList.toggle("max-w-(--breakpoint-2xl)", settings.websiteWidth === "fixed");
+			});
+			for (const spacing of [horizontalSpacing, verticalSpacing, categorySpacing]) {
+				spacing.input.addEventListener("input", () => {
+					const value = Number(spacing.input.value);
+					if (!Number.isInteger(value) || value < 0 || value > Number(spacing.input.max)) return;
+					settings[spacing.setting] = value;
+					updateLayoutPresentation();
+				});
+			}
+			openLinksCheckbox.addEventListener("change", () => {
+				settings.openLinksInNewWindow = openLinksCheckbox.checked;
+				for (const service of model.categories.flatMap(category => category.services)) {
+					service.newWindow = settings.openLinksInNewWindow;
+				}
+				for (const serviceElement of catalog.querySelectorAll("[data-service-id]")) {
+					const service = model.categories.flatMap(category => category.services).find(
+						item => item.id === serviceElement.dataset.serviceId
+					);
+					const anchor = serviceElement.querySelector("a");
+					if (!anchor || !service) continue;
+					if (settings.openLinksInNewWindow) {
+						anchor.target = "_blank";
+						anchor.rel = "noopener noreferrer";
+					} else {
+						anchor.removeAttribute("target");
+						anchor.removeAttribute("rel");
+					}
+				}
 			});
 			addCategoryButton.addEventListener("click", () => {
 				categoryDialog.querySelector("form").reset();
@@ -722,6 +819,11 @@
 				try {
 					const pageTitle = pageTitleInput.value.trim();
 					if (!pageTitle) throw new Error("Page title cannot be empty.");
+					for (const spacing of [horizontalSpacing, verticalSpacing, categorySpacing]) {
+						if (!spacing.input.reportValidity()) {
+							throw new Error(`${spacing.label.textContent} is invalid.`);
+						}
+					}
 					const settingsToSave = JSON.parse(JSON.stringify(settings));
 					settingsToSave.pageTitle = pageTitle;
 					await request("/api/homepage", {
@@ -909,6 +1011,7 @@
 						id: `custom-service-${crypto.randomUUID()}`,
 						name: String(formData.get("name") || "").trim(),
 						uri: String(formData.get("uri") || "").trim(),
+						newWindow: settings.openLinksInNewWindow,
 					};
 					const description = String(formData.get("description") || "").trim();
 					if (description) service.description = description;

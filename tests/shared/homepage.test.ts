@@ -69,6 +69,45 @@ describe("Personal homepage settings", () => {
 		);
 	});
 
+	test("normalizes layout and link-opening preferences with current-tab defaults", () => {
+		const defaults = createDefaultHomepageSettings(baseCategories);
+		const legacySettings = Object.fromEntries(
+			Object.entries(defaults).filter(
+				([key]) =>
+					!["websiteWidth", "linkGapHorizontal", "linkGapVertical", "categoryGap", "openLinksInNewWindow"].includes(
+						key
+					)
+			)
+		);
+		const legacyNormalized = normalizeHomepageSettings(legacySettings, baseCategories);
+		expect(legacyNormalized.websiteWidth).toBe("fixed");
+		expect(legacyNormalized.linkGapHorizontal).toBe(8);
+		expect(legacyNormalized.linkGapVertical).toBe(16);
+		expect(legacyNormalized.categoryGap).toBe(48);
+		expect(legacyNormalized.openLinksInNewWindow).toBe(false);
+
+		const configured = normalizeHomepageSettings(
+			{
+				...defaults,
+				websiteWidth: "full",
+				linkGapHorizontal: 24,
+				linkGapVertical: 32,
+				categoryGap: 64,
+				openLinksInNewWindow: true,
+			},
+			baseCategories,
+			true
+		);
+		expect(configured.websiteWidth).toBe("full");
+		expect(configured.linkGapHorizontal).toBe(24);
+		expect(configured.linkGapVertical).toBe(32);
+		expect(configured.categoryGap).toBe(64);
+		expect(buildHomepage(configured, baseCategories)[0].services[0].newWindow).toBe(true);
+		expect(() => normalizeHomepageSettings({ ...defaults, linkGapHorizontal: 49 }, baseCategories, true)).toThrow(
+			HomepageValidationError
+		);
+	});
+
 	test("hides the named default categories unless a user has saved visibility choices", () => {
 		const categories: IServiceCategory[] = [
 			{ category: "Shortcuts", services: [] },

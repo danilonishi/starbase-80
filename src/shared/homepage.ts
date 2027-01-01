@@ -30,6 +30,11 @@ export interface ICustomCategory {
 
 export interface IUserHomepageSettings {
 	pageTitle: string;
+	websiteWidth: "fixed" | "full";
+	linkGapHorizontal: number;
+	linkGapVertical: number;
+	categoryGap: number;
+	openLinksInNewWindow: boolean;
 	categoryOrder: string[];
 	serviceOrder: Record<string, string[]>;
 	defaultServiceCategories: Record<string, string>;
@@ -75,6 +80,11 @@ export function createDefaultHomepageSettings(baseCategories = getBaseCategories
 
 	return {
 		pageTitle: PAGETITLE,
+		websiteWidth: "fixed",
+		linkGapHorizontal: 8,
+		linkGapVertical: 16,
+		categoryGap: 48,
+		openLinksInNewWindow: false,
 		categoryOrder: categories.map(category => category.id),
 		serviceOrder: Object.fromEntries(
 			categories.map(category => [category.id, category.services.map(service => service.id)])
@@ -110,6 +120,11 @@ export function normalizeHomepageSettings(
 	const customServices = parseCustomServices(value.customServices, categoryIds, defaultServiceIds, strict);
 	const pageTitle =
 		typeof value.pageTitle === "undefined" ? PAGETITLE : parseString(value.pageTitle, "page title", 80);
+	const websiteWidth = parseWebsiteWidth(value.websiteWidth);
+	const linkGapHorizontal = parseSpacing(value.linkGapHorizontal, "horizontal link spacing", 8, 48);
+	const linkGapVertical = parseSpacing(value.linkGapVertical, "vertical link spacing", 16, 48);
+	const categoryGap = parseSpacing(value.categoryGap, "category spacing", 48, 96);
+	const openLinksInNewWindow = parseBoolean(value.openLinksInNewWindow, "openLinksInNewWindow");
 	const defaultServiceCategories = parseDefaultServiceCategories(
 		value.defaultServiceCategories,
 		defaultServiceIds,
@@ -152,6 +167,11 @@ export function normalizeHomepageSettings(
 
 	return {
 		pageTitle,
+		websiteWidth,
+		linkGapHorizontal,
+		linkGapVertical,
+		categoryGap,
+		openLinksInNewWindow,
 		categoryOrder,
 		serviceOrder,
 		defaultServiceCategories,
@@ -203,6 +223,7 @@ export function buildHomepage(
 				baseCategoryId: baseCategory.id,
 				defaultHidden: service.hidden === true,
 				hidden: service.hidden === true || hiddenIds.has(service.id),
+				newWindow: settings.openLinksInNewWindow,
 			});
 		}
 	}
@@ -214,12 +235,40 @@ export function buildHomepage(
 				isDefault: false,
 				defaultHidden: false,
 				hidden: hiddenCustomIds.has(service.id),
+				newWindow: settings.openLinksInNewWindow,
 			}))
 		);
 		category.services = orderByIds(category.services, settings.serviceOrder[category.id] ?? []);
 	}
 
 	return orderByIds(categories, settings.categoryOrder);
+}
+
+function parseWebsiteWidth(value: unknown): "fixed" | "full" {
+	if (typeof value === "undefined" || value === "fixed" || value === "full") {
+		return value === "full" ? "full" : "fixed";
+	}
+	throw new HomepageValidationError("websiteWidth must be fixed or full.");
+}
+
+function parseSpacing(value: unknown, label: string, defaultValue: number, maximum: number): number {
+	if (typeof value === "undefined") {
+		return defaultValue;
+	}
+	if (typeof value !== "number" || !Number.isInteger(value) || value < 0 || value > maximum) {
+		throw new HomepageValidationError(`${label} must be a whole number between 0 and ${maximum}.`);
+	}
+	return value;
+}
+
+function parseBoolean(value: unknown, label: string): boolean {
+	if (typeof value === "undefined") {
+		return false;
+	}
+	if (typeof value !== "boolean") {
+		throw new HomepageValidationError(`${label} must be a boolean.`);
+	}
+	return value;
 }
 
 function stableId(prefix: string, parts: string[]): string {

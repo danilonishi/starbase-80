@@ -441,6 +441,7 @@ async function start(): Promise<void> {
 			title: settings.pageTitle,
 			userName: displayUserName(request.session.user),
 			categories: buildHomepage(settings),
+			websiteWidth: settings.websiteWidth,
 		});
 		const template = await fs.readFile(pageTemplatePath, "utf8");
 		const root = '<div id="root"></div>';
